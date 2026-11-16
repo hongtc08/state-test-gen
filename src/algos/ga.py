@@ -162,8 +162,15 @@ def run_ga(
     target_budget = env.budget if budget is None else min(env.budget, env.total_steps + budget)
 
     def _select_q_guided_action(state: str, candidates: list[str], greedy_only: bool = False) -> str:
-        """Chọn hành động dựa trên bảng Q (hoặc epsilon-greedy khi sửa lỗi động)."""
-        if not greedy_only and rng.random() < 0.2:
+        """Chọn hành động dựa trên bảng Q kết hợp khám phá mềm (soft exploration).
+
+        - Khi `greedy_only=True` (dùng trong Mutation): dành 25% xác suất chọn ngẫu nhiên
+          và 75% chọn theo `max_q` để tránh bị khóa cứng vào một nhánh trên các đồ thị nhỏ/phẳng.
+        - Khi `greedy_only=False` (dùng trong Dynamic Repair): dành 30% xác suất chọn ngẫu nhiên
+          và 70% chọn theo `max_q`.
+        """
+        explore_prob = 0.25 if greedy_only else 0.30
+        if rng.random() < explore_prob:
             return rng.choice(candidates)
         max_q = max(_get_q(q_table, state, a) for a in candidates)
         best_acts = [a for a in candidates if abs(_get_q(q_table, state, a) - max_q) < 1e-9]
@@ -224,15 +231,18 @@ def run_ga(
         _, _, unique_trans = _trace_valid_prefix(ind.actions)
         return 0.2 * len(unique_trans)
 
-    def evaluate_individual(candidate_actions: list[str]) -> Individual:
+    def evaluate_individual(
+        candidate_actions: list[str],
+        force_random_repair: bool = False,
+    ) -> Individual:
         """Thực thi (Rollout) và chấm điểm một cá thể trên `Environment` kết hợp Dynamic Repair.
 
         Trong quá trình chạy tối đa `env.max_steps_per_ep` bước:
         - Nếu hành động ứng viên ở vị trí `t` hợp lệ tại `state` hiện tại, giữ nguyên hành động đó.
         - Nếu hành động ứng viên không hợp lệ hoặc đã hết danh sách ứng viên (do bị cắt đuôi
           sau đột biến hoặc khởi tạo rỗng), Dynamic Repair sẽ chọn một hành động hợp lệ từ
-          `env.get_valid_actions(state)` (ngẫu nhiên nếu GA thuần, hoặc epsilon-greedy theo
-          bảng Q nếu bật `use_q_mutation`).
+          `env.get_valid_actions(state)` (ngẫu nhiên nếu GA thuần hoặc `force_random_repair=True`,
+          hoặc theo bảng Q nếu bật `use_q_mutation`).
         - Nhờ cơ chế này, mọi cá thể đều chỉ thực thi 100% hành động hợp lệ và không vượt ngân sách.
         """
         if env.total_steps >= target_budget:
@@ -257,7 +267,7 @@ def run_ga(
             if t < len(candidate_actions) and candidate_actions[t] in valid_actions:
                 action = candidate_actions[t]
             else:
-                if use_q_mutation and q_table is not None:
+                if use_q_mutation and q_table is not None and not force_random_repair:
                     action = _select_q_guided_action(state, valid_actions, greedy_only=False)
                 else:
                     action = rng.choice(valid_actions)
@@ -325,8 +335,13 @@ def run_ga(
                 population.append(ind)
     else:
         # Trường hợp GA thuần hoặc Q-GA-Mut: khởi tạo hoàn toàn bằng rollout thực tế.
+        # Khi bật use_q_mutation (Q-GA-Mut), ở nửa đầu quần thể khởi tạo (len(population) < pop_size // 2),
+        # ta dùng khám phá ngẫu nhiên đồng nhất (force_random_repair=True) nhưng vẫn cập nhật q_table
+        # trực tuyến sau mỗi bước để bảng Q thu thập đủ mẫu đa dạng trên khắp đồ thị trước khi
+        # dẫn đường cho nửa sau quần thể và các thế hệ tiến hóa.
         while len(population) < pop_size and env.total_steps < target_budget:
-            ind = evaluate_individual([])
+            warm_up_random = use_q_mutation and (len(population) < pop_size // 2)
+            ind = evaluate_individual([], force_random_repair=warm_up_random)
             if ind.actions:
                 population.append(ind)
 
