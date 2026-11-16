@@ -80,12 +80,20 @@ def _try_external_qlearn(
 ) -> tuple[bool, dict[Any, Any], list[tuple[float, int, list[str]]]]:
     """Kiểm tra và gọi `run_qlearn()` từ `src/algos/qlearn.py` (N2) nếu đã được cài đặt tương thích.
 
-    Quy tắc an toàn:
+    Quy tắc an toàn & Phân biệt loại bảng Q:
     - Chỉ gọi `run_qlearn` khi hàm tồn tại, kiểm tra được chữ ký hỗ trợ giới hạn ngân sách
-      (`budget` hoặc `steps`), và chưa tiêu tốn bước chạy nào.
-    - Nếu `run_qlearn` đã được gọi và làm tăng `env.total_steps` nhưng trả về kiểu dữ liệu
-      không trích xuất được `q_table` hoặc vượt quá `phase1_target`, lập tức ném `RuntimeError`
-      thay vì âm thầm chạy lại fallback (tránh chạy trùng Pha 1 hoặc làm sai lệch ngân sách).
+      (`budget`), và chưa tiêu tốn bước chạy nào.
+    - Trường hợp chuẩn (ưu tiên): `run_qlearn()` trả về trực tiếp `q_table` đã được huấn luyện
+      bằng Q-Learning thông qua tuple `(q_table, episodes)` hoặc dict `{"q_table": ..., "episodes": ...}`.
+    - Trường hợp tương thích dự phòng (surrogate): Nếu `run_qlearn()` đã thực thi trên `env`
+      nhưng chỉ trả về `list[list[str]]` (tức chỉ trả về `test_suite` mà không xuất `q_table` nội bộ),
+      hàm sẽ tái tạo một **bảng Q đại diện (surrogate Q-table)** bằng cách mô phỏng tĩnh Bellman
+      trên `env.transition_map` dọc theo các chuỗi trong `test_suite`. Lưu ý: bảng Q đại diện này
+      chỉ là ước lượng hậu nghiệm từ các đường đi đã lưu trong `test_suite` (để không làm sập
+      chương trình hay lãng phí `seed_budget` đã chạy), KHÔNG đồng nhất với bảng Q thực sự được
+      Q-Learning huấn luyện qua toàn bộ các bước khám phá của Pha 1.
+    - Nếu `run_qlearn` làm tăng `env.total_steps` nhưng vượt quá `phase1_target` hoặc trả về kiểu
+      dữ liệu không thể xử lý, lập tức ném `RuntimeError` thay vì âm thầm chạy lại fallback.
     """
     try:
         from src.algos import qlearn as qlearn_mod
@@ -158,11 +166,17 @@ def _try_external_qlearn(
         if isinstance(raw_ep, (list, tuple)):
             raw_episodes = list(raw_ep)
     elif isinstance(result, list):
-        # Nếu run_qlearn() của N2 chỉ trả về list[list[str]] (tức test_suite từ env.get_test_suite()),
-        # ta tự động tái dựng bảng Q ước lượng từ các chuỗi hành động đã thu thập trên env.transition_map
-        # để không làm sập chương trình hay lãng phí các bước step() đã chạy ở Pha 1.
+        # Trường hợp tương thích dự phòng (Surrogate Q-table reconstruction):
+        # Nếu run_qlearn() của N2 chỉ trả về list[list[str]] (tức test_suite từ env.get_test_suite())
+        # mà không xuất trực tiếp q_table đã huấn luyện, ta dựng một bảng Q đại diện (surrogate Q-table)
+        # bằng cách mô phỏng tĩnh công thức Bellman dọc theo các chuỗi trong test_suite trên
+        # env.transition_map (với phần thưởng giả định +1.0 cho lần đầu gặp cạnh trong tập chuỗi
+        # và -0.05 cho lần lặp lại, khớp với thang thưởng của Environment).
+        # Lưu ý: Bảng Q đại diện này chỉ là ước lượng hậu nghiệm từ test_suite để đảm bảo tính
+        # liên tục của pipeline (không làm mất seed_budget đã tiêu tốn), KHÔNG phải là bảng Q
+        # thực sự được Q-Learning cập nhật qua từng bước khám phá của Pha 1.
         raw_episodes = list(result)
-        estimated_q: dict[tuple[str, str], float] = {}
+        surrogate_q: dict[tuple[str, str], float] = {}
         seen_trans: set[tuple[str, str, str]] = set()
         for seq in raw_episodes:
             if not isinstance(seq, list):
@@ -175,14 +189,14 @@ def _try_external_qlearn(
                 if nxt is None:
                     break
                 tr = (cur, act, nxt)
-                r = 1.0 if tr not in seen_trans else 0.1
+                r = 1.0 if tr not in seen_trans else -0.05
                 seen_trans.add(tr)
                 nxt_valid = env.get_valid_actions(nxt)
-                max_nxt_q = max((_get_q(estimated_q, nxt, a) for a in nxt_valid), default=0.0)
-                old_q = _get_q(estimated_q, cur, act)
-                _set_q(estimated_q, cur, act, old_q + alpha * (r + gamma * max_nxt_q - old_q))
+                max_nxt_q = max((_get_q(surrogate_q, nxt, a) for a in nxt_valid), default=0.0)
+                old_q = _get_q(surrogate_q, cur, act)
+                _set_q(surrogate_q, cur, act, old_q + alpha * (r + gamma * max_nxt_q - old_q))
                 cur = nxt
-        extracted_q = estimated_q
+        extracted_q = surrogate_q
 
     if extracted_q is None:
         raise RuntimeError(
