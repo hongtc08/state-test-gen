@@ -241,3 +241,29 @@ def run_q_ga_mut(env: Environment, budget: int | None = None, seed: int = 1, **k
   env_mut = Environment("models/login.json", budget=500)
   suite_mut = run_q_ga_mut(env_mut, budget=500, seed=1)
   ```
+
+### 4.7. Hợp đồng Giao diện Thuật toán Q-Learning của N2 (`src/algos/qlearn.py`) *(Chốt tích hợp Sprint 1–2)*
+
+Để đảm bảo `src/algos/qlearn.py` (N2) tích hợp trực tiếp với `_try_external_qlearn()` trong `src/algos/q_ga.py` (N3) và `src/run.py` (N4), hàm `run_qlearn()` tuân thủ chữ ký và định dạng trả về sau:
+
+```python
+def run_qlearn(
+    env: Environment,
+    budget: int | None = None,
+    seed: int = 1,
+    alpha: float = 0.1,
+    gamma: float = 0.9,
+    epsilon: float = 0.2,
+    return_q_data: bool = True,
+) -> tuple[dict[tuple[str, str], float], list[tuple[float, int, list[str]]]] | list[list[str]]: ...
+```
+
+- **Quản lý ngân sách & tái lập (`seed`):**
+  - Tính `target_budget = env.budget if budget is None else min(env.budget, env.total_steps + budget)`.
+  - Dùng `random.Random(seed)` cục bộ (không gọi `random.seed()` toàn cục).
+  - Không vượt quá `target_budget` và giữ `env.reset()` không tiêu tốn `env.total_steps`.
+- **Định dạng trả về:**
+  - Mặc định `return_q_data=True` (dùng trực tiếp khi `run_q_ga()` gọi Pha 1 `Q-Seeding` qua `_try_external_qlearn()`): trả về `(q_table, collected_episodes)`:
+    - `q_table`: `dict[tuple[str, str], float]` ánh xạ `(state, action) -> q_value`.
+    - `collected_episodes`: `list[tuple[float, int, list[str]]]` với mỗi phần tử là `(ep_reward, num_unique_transitions, actions)`.
+  - Khi `return_q_data=False` (tiện cho `src/run.py` gọi đồng nhất với `run_random_walk`, `run_ga`, `run_q_ga`): trả về `env.get_test_suite()` (`list[list[str]]`).
