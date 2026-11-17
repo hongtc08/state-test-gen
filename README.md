@@ -148,3 +148,96 @@ class Environment:
   python scripts/dot_to_json.py
   ```
 - **`tests/test_env.py`**: Bộ kiểm thử `pytest` gồm 5 kịch bản kiểm tra `coverage()`, cơ chế trả thưởng, giới hạn `budget`, thu thập `get_test_suite()` và tích hợp Random Walk 200 bước trên `models/login.json`.
+
+### 4.6. Giao diện Thuật toán của N3 (`src/algos/random_walk.py`, `ga.py`, `q_ga.py`)
+
+Cả 5 hàm thuật toán của N3 đều nhận đối tượng `env: Environment`, quản lý ngân sách bước chạy dựa trên `env.total_steps` hiện tại (tính `target_budget = env.budget if budget is None else min(env.budget, env.total_steps + budget)`), sử dụng bộ sinh ngẫu nhiên cục bộ `random.Random(seed)` và trả về `list[list[str]]` từ `env.get_test_suite()`:
+
+```python
+def run_random_walk(
+    env: Environment,
+    budget: int | None = None,
+    seed: int = 1,
+) -> list[list[str]]: ...
+
+def run_ga(
+    env: Environment,
+    budget: int | None = None,
+    seed: int = 1,
+    pop_size: int = 20,
+    tournament_k: int = 3,
+    crossover_rate: float = 0.8,
+    mutation_rate: float = 0.2,
+    elite_size: int = 2,
+    initial_population: list[list[str]] | None = None,
+    q_table: dict[Any, Any] | None = None,
+    use_q_mutation: bool = False,
+    alpha: float = 0.1,
+    gamma: float = 0.9,
+) -> list[list[str]]: ...
+
+def run_q_ga(
+    env: Environment,
+    budget: int | None = None,
+    seed: int = 1,
+    use_q_seeding: bool = True,
+    use_q_mutation: bool = True,
+    seeding_ratio: float = 0.2,
+    pop_size: int = 20,
+    tournament_k: int = 3,
+    crossover_rate: float = 0.8,
+    mutation_rate: float = 0.2,
+    elite_size: int = 2,
+    alpha: float = 0.1,
+    gamma: float = 0.9,
+    epsilon: float = 0.2,
+) -> list[list[str]]: ...
+
+def run_q_ga_seed(env: Environment, budget: int | None = None, seed: int = 1, **kwargs: Any) -> list[list[str]]: ...
+def run_q_ga_mut(env: Environment, budget: int | None = None, seed: int = 1, **kwargs: Any) -> list[list[str]]: ...
+```
+
+- **Các tham số cấu hình chính của `run_ga()` và `run_q_ga()`:**
+
+  | Parameter | Default | Meaning |
+  |---|---:|---|
+  | `pop_size` | `20` | Kích thước quần thể trong mỗi thế hệ GA |
+  | `tournament_k` | `3` | Số cá thể tham gia đấu loại trong Tournament Selection |
+  | `crossover_rate` | `0.8` | Xác suất lai ghép một điểm cắt (Single-point Crossover) |
+  | `mutation_rate` | `0.2` | Xác suất thực hiện đột biến (Mutation) trên mỗi cá thể con |
+  | `elite_size` | `2` | Số cá thể ưu tú nhất được giữ sang thế hệ kế tiếp (Elitism) |
+  | `seeding_ratio` | `0.2` | *(Riêng `run_q_ga`)* Tỷ lệ ngân sách khả dụng dành cho Pha 1 (`Q-Seeding`) |
+
+- **Ví dụ gọi 5 thuật toán (dùng cho N2 và N4 khi tích hợp `src/run.py`):**
+  > **Lưu ý:** Mỗi thuật toán phải được khởi chạy trên một đối tượng `Environment` độc lập để không dùng chung `total_steps`, bộ đếm `coverage()` và `test_suite`.
+
+  ```python
+  from src.env import Environment
+  from src.algos.random_walk import run_random_walk
+  from src.algos.ga import run_ga
+  from src.algos.q_ga import (
+      run_q_ga,
+      run_q_ga_seed,
+      run_q_ga_mut,
+  )
+
+  # 1. Baseline Random Walk
+  env_rw = Environment("models/login.json", budget=500)
+  suite_rw = run_random_walk(env_rw, budget=500, seed=1)
+
+  # 2. Pure Genetic Algorithm (GA thuần)
+  env_ga = Environment("models/login.json", budget=500)
+  suite_ga = run_ga(env_ga, budget=500, seed=1)
+
+  # 3. Q-GA Full (Pha 1 Q-Seeding + Pha 2 Q-Guided Mutation)
+  env_qga = Environment("models/login.json", budget=500)
+  suite_qga = run_q_ga(env_qga, budget=500, seed=1)
+
+  # 4. Ablation Study (RQ3): Q-GA-Seed (chỉ Q-Seeding, Pha 2 truyền q_table=None)
+  env_seed = Environment("models/login.json", budget=500)
+  suite_seed = run_q_ga_seed(env_seed, budget=500, seed=1)
+
+  # 5. Ablation Study (RQ3): Q-GA-Mut (bỏ Pha 1, khởi tạo q_table={} học trực tuyến)
+  env_mut = Environment("models/login.json", budget=500)
+  suite_mut = run_q_ga_mut(env_mut, budget=500, seed=1)
+  ```
