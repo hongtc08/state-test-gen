@@ -37,14 +37,19 @@ def _unquote(quoted: str | None, plain: str | None) -> str:
     return value.strip()
 
 
-def _extract_event(raw_label: str) -> str:
-    """Tách tên sự kiện đứng trước dấu '/' (nếu có) và loại bỏ khoảng trắng thừa."""
+def _extract_event_and_output(raw_label: str) -> tuple[str, str | None]:
+    """Tách tên sự kiện và chuỗi output Mealy (phía sau dấu '/' nếu có)."""
     unescaped = raw_label.replace('\\"', '"').strip()
     if "/" in unescaped:
-        event_part = unescaped.split("/", 1)[0]
-    else:
-        event_part = unescaped
-    return event_part.strip()
+        event_part, output_part = unescaped.split("/", 1)
+        output_clean = output_part.strip() or None
+        return event_part.strip(), output_clean
+    return unescaped.strip(), None
+
+
+def _extract_event(raw_label: str) -> str:
+    """Tách tên sự kiện đứng trước dấu '/' (nếu có) và loại bỏ khoảng trắng thừa."""
+    return _extract_event_and_output(raw_label)[0]
 
 
 def parse_dot_file(dot_path: Path, model_name: str | None = None) -> tuple[dict[str, Any], int]:
@@ -67,7 +72,7 @@ def parse_dot_file(dot_path: Path, model_name: str | None = None) -> tuple[dict[
 
     content = dot_path.read_text(encoding="utf-8")
     initial_state: str | None = None
-    raw_transitions: list[tuple[str, str, str]] = []
+    raw_transitions: list[tuple[str, str, str, str | None]] = []
 
     for line in content.splitlines():
         stripped = line.strip()
@@ -99,11 +104,11 @@ def parse_dot_file(dot_path: Path, model_name: str | None = None) -> tuple[dict[
                     continue
                 raw_label = HTML_TAG_PATTERN.sub("", html_match.group(1))
 
-            event = _extract_event(raw_label)
+            event, output = _extract_event_and_output(raw_label)
             if not event:
                 continue
 
-            raw_transitions.append((src, event, dst))
+            raw_transitions.append((src, event, dst, output))
 
     seen_pairs: set[tuple[str, str]] = set()
     deterministic_transitions: list[dict[str, str]] = []
@@ -113,7 +118,7 @@ def parse_dot_file(dot_path: Path, model_name: str | None = None) -> tuple[dict[
     if initial_state is not None:
         discovered_states.add(initial_state)
 
-    for src, event, dst in raw_transitions:
+    for src, event, dst, output in raw_transitions:
         discovered_states.add(src)
         discovered_states.add(dst)
 
@@ -123,13 +128,14 @@ def parse_dot_file(dot_path: Path, model_name: str | None = None) -> tuple[dict[
             continue
 
         seen_pairs.add(key)
-        deterministic_transitions.append(
-            {
-                "from": src,
-                "event": event,
-                "to": dst,
-            }
-        )
+        trans_entry: dict[str, str] = {
+            "from": src,
+            "event": event,
+            "to": dst,
+        }
+        if output is not None:
+            trans_entry["output"] = output
+        deterministic_transitions.append(trans_entry)
 
     if not discovered_states:
         raise ValueError(f"Không tìm thấy trạng thái hoặc chuyển tiếp hợp lệ trong tệp: {dot_path}")
