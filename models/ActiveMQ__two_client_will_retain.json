@@ -25,812 +25,974 @@
     {
       "from": "s0",
       "event": "ConnectC2",
-      "to": "s1"
+      "to": "s1",
+      "output": "c1_ConnectionClosed__c2_ConnAck"
     },
     {
       "from": "s0",
       "event": "ConnectC1WithWill",
-      "to": "s3"
+      "to": "s3",
+      "output": "c1_ConnAck__c2_ConnectionClosed"
     },
     {
       "from": "s0",
       "event": "ConnectC1WithWillRetain",
-      "to": "s8"
+      "to": "s8",
+      "output": "c1_ConnAck__c2_ConnectionClosed"
     },
     {
       "from": "s0",
       "event": "DeleteRetainedC1",
-      "to": "s0"
+      "to": "s0",
+      "output": "c1_ConnectionClosed__c2_ConnectionClosed"
     },
     {
       "from": "s0",
       "event": "DeleteRetainedC2",
-      "to": "s0"
+      "to": "s0",
+      "output": "c1_ConnectionClosed__c2_ConnectionClosed"
     },
     {
       "from": "s0",
       "event": "SubscribeC2",
-      "to": "s0"
+      "to": "s0",
+      "output": "c1_ConnectionClosed__c2_ConnectionClosed"
     },
     {
       "from": "s0",
       "event": "UnSubScribeC2",
-      "to": "s0"
+      "to": "s0",
+      "output": "c1_ConnectionClosed__c2_ConnectionClosed"
     },
     {
       "from": "s0",
       "event": "DisconnectTCPC1",
-      "to": "s0"
+      "to": "s0",
+      "output": "c1_ConnectionClosed__c2_ConnectionClosed"
     },
     {
       "from": "s0",
       "event": "DisconnectC1",
-      "to": "s0"
+      "to": "s0",
+      "output": "c1_ConnectionClosed__c2_ConnectionClosed"
     },
     {
       "from": "s1",
       "event": "ConnectC2",
-      "to": "s0"
+      "to": "s0",
+      "output": "c1_ConnectionClosed__c2_ConnectionClosed"
     },
     {
       "from": "s1",
       "event": "ConnectC1WithWill",
-      "to": "s2"
+      "to": "s2",
+      "output": "c1_ConnAck__Empty"
     },
     {
       "from": "s1",
       "event": "ConnectC1WithWillRetain",
-      "to": "s6"
+      "to": "s6",
+      "output": "c1_ConnAck__Empty"
     },
     {
       "from": "s1",
       "event": "DeleteRetainedC1",
-      "to": "s1"
+      "to": "s1",
+      "output": "c1_ConnectionClosed__Empty"
     },
     {
       "from": "s1",
       "event": "DeleteRetainedC2",
-      "to": "s1"
+      "to": "s1",
+      "output": "c1_ConnectionClosed__c2_PubAck"
     },
     {
       "from": "s1",
       "event": "SubscribeC2",
-      "to": "s4"
+      "to": "s4",
+      "output": "c1_ConnectionClosed__c2_SubAck"
     },
     {
       "from": "s1",
       "event": "UnSubScribeC2",
-      "to": "s1"
+      "to": "s1",
+      "output": "c1_ConnectionClosed__c2_UnSubAck"
     },
     {
       "from": "s1",
       "event": "DisconnectTCPC1",
-      "to": "s1"
+      "to": "s1",
+      "output": "c1_ConnectionClosed__Empty"
     },
     {
       "from": "s1",
       "event": "DisconnectC1",
-      "to": "s1"
+      "to": "s1",
+      "output": "c1_ConnectionClosed__Empty"
     },
     {
       "from": "s2",
       "event": "ConnectC2",
-      "to": "s3"
+      "to": "s3",
+      "output": "Empty__c2_ConnectionClosed"
     },
     {
       "from": "s2",
       "event": "ConnectC1WithWill",
-      "to": "s1"
+      "to": "s1",
+      "output": "c1_ConnectionClosed__Empty"
     },
     {
       "from": "s2",
       "event": "ConnectC1WithWillRetain",
-      "to": "s1"
+      "to": "s1",
+      "output": "c1_ConnectionClosed__Empty"
     },
     {
       "from": "s2",
       "event": "DeleteRetainedC1",
-      "to": "s2"
+      "to": "s2",
+      "output": "c1_PubAck__Empty"
     },
     {
       "from": "s2",
       "event": "DeleteRetainedC2",
-      "to": "s2"
+      "to": "s2",
+      "output": "Empty__c2_PubAck"
     },
     {
       "from": "s2",
       "event": "SubscribeC2",
-      "to": "s5"
+      "to": "s5",
+      "output": "Empty__c2_SubAck"
     },
     {
       "from": "s2",
       "event": "UnSubScribeC2",
-      "to": "s2"
+      "to": "s2",
+      "output": "Empty__c2_UnSubAck"
     },
     {
       "from": "s2",
       "event": "DisconnectTCPC1",
-      "to": "s1"
+      "to": "s1",
+      "output": "c1_ConnectionClosed__Empty"
     },
     {
       "from": "s2",
       "event": "DisconnectC1",
-      "to": "s1"
+      "to": "s1",
+      "output": "c1_ConnectionClosed__Empty"
     },
     {
       "from": "s3",
       "event": "ConnectC2",
-      "to": "s2"
+      "to": "s2",
+      "output": "Empty__c2_ConnAck"
     },
     {
       "from": "s3",
       "event": "ConnectC1WithWill",
-      "to": "s0"
+      "to": "s0",
+      "output": "c1_ConnectionClosed__c2_ConnectionClosed"
     },
     {
       "from": "s3",
       "event": "ConnectC1WithWillRetain",
-      "to": "s0"
+      "to": "s0",
+      "output": "c1_ConnectionClosed__c2_ConnectionClosed"
     },
     {
       "from": "s3",
       "event": "DeleteRetainedC1",
-      "to": "s3"
+      "to": "s3",
+      "output": "c1_PubAck__c2_ConnectionClosed"
     },
     {
       "from": "s3",
       "event": "DeleteRetainedC2",
-      "to": "s3"
+      "to": "s3",
+      "output": "Empty__c2_ConnectionClosed"
     },
     {
       "from": "s3",
       "event": "SubscribeC2",
-      "to": "s3"
+      "to": "s3",
+      "output": "Empty__c2_ConnectionClosed"
     },
     {
       "from": "s3",
       "event": "UnSubScribeC2",
-      "to": "s3"
+      "to": "s3",
+      "output": "Empty__c2_ConnectionClosed"
     },
     {
       "from": "s3",
       "event": "DisconnectTCPC1",
-      "to": "s0"
+      "to": "s0",
+      "output": "c1_ConnectionClosed__c2_ConnectionClosed"
     },
     {
       "from": "s3",
       "event": "DisconnectC1",
-      "to": "s0"
+      "to": "s0",
+      "output": "c1_ConnectionClosed__c2_ConnectionClosed"
     },
     {
       "from": "s4",
       "event": "ConnectC2",
-      "to": "s0"
+      "to": "s0",
+      "output": "c1_ConnectionClosed__c2_ConnectionClosed"
     },
     {
       "from": "s4",
       "event": "ConnectC1WithWill",
-      "to": "s5"
+      "to": "s5",
+      "output": "c1_ConnAck__Empty"
     },
     {
       "from": "s4",
       "event": "ConnectC1WithWillRetain",
-      "to": "s9"
+      "to": "s9",
+      "output": "c1_ConnAck__Empty"
     },
     {
       "from": "s4",
       "event": "DeleteRetainedC1",
-      "to": "s4"
+      "to": "s4",
+      "output": "c1_ConnectionClosed__Empty"
     },
     {
       "from": "s4",
       "event": "DeleteRetainedC2",
-      "to": "s4"
+      "to": "s4",
+      "output": "c1_ConnectionClosed__Pub(c2,my_topic,)__c2_PubAck"
     },
     {
       "from": "s4",
       "event": "SubscribeC2",
-      "to": "s4"
+      "to": "s4",
+      "output": "c1_ConnectionClosed__c2_SubAck"
     },
     {
       "from": "s4",
       "event": "UnSubScribeC2",
-      "to": "s1"
+      "to": "s1",
+      "output": "c1_ConnectionClosed__c2_UnSubAck"
     },
     {
       "from": "s4",
       "event": "DisconnectTCPC1",
-      "to": "s4"
+      "to": "s4",
+      "output": "c1_ConnectionClosed__Empty"
     },
     {
       "from": "s4",
       "event": "DisconnectC1",
-      "to": "s4"
+      "to": "s4",
+      "output": "c1_ConnectionClosed__Empty"
     },
     {
       "from": "s5",
       "event": "ConnectC2",
-      "to": "s3"
+      "to": "s3",
+      "output": "Empty__c2_ConnectionClosed"
     },
     {
       "from": "s5",
       "event": "ConnectC1WithWill",
-      "to": "s4"
+      "to": "s4",
+      "output": "c1_ConnectionClosed__Pub(c2,my_topic,bye)"
     },
     {
       "from": "s5",
       "event": "ConnectC1WithWillRetain",
-      "to": "s4"
+      "to": "s4",
+      "output": "c1_ConnectionClosed__Pub(c2,my_topic,bye)"
     },
     {
       "from": "s5",
       "event": "DeleteRetainedC1",
-      "to": "s5"
+      "to": "s5",
+      "output": "c1_PubAck__Pub(c2,my_topic,)"
     },
     {
       "from": "s5",
       "event": "DeleteRetainedC2",
-      "to": "s5"
+      "to": "s5",
+      "output": "Empty__Pub(c2,my_topic,)__c2_PubAck"
     },
     {
       "from": "s5",
       "event": "SubscribeC2",
-      "to": "s5"
+      "to": "s5",
+      "output": "Empty__c2_SubAck"
     },
     {
       "from": "s5",
       "event": "UnSubScribeC2",
-      "to": "s2"
+      "to": "s2",
+      "output": "Empty__c2_UnSubAck"
     },
     {
       "from": "s5",
       "event": "DisconnectTCPC1",
-      "to": "s4"
+      "to": "s4",
+      "output": "c1_ConnectionClosed__Pub(c2,my_topic,bye)"
     },
     {
       "from": "s5",
       "event": "DisconnectC1",
-      "to": "s4"
+      "to": "s4",
+      "output": "c1_ConnectionClosed__Empty"
     },
     {
       "from": "s6",
       "event": "ConnectC2",
-      "to": "s8"
+      "to": "s8",
+      "output": "Empty__c2_ConnectionClosed"
     },
     {
       "from": "s6",
       "event": "ConnectC1WithWill",
-      "to": "s7"
+      "to": "s7",
+      "output": "c1_ConnectionClosed__Empty"
     },
     {
       "from": "s6",
       "event": "ConnectC1WithWillRetain",
-      "to": "s7"
+      "to": "s7",
+      "output": "c1_ConnectionClosed__Empty"
     },
     {
       "from": "s6",
       "event": "DeleteRetainedC1",
-      "to": "s6"
+      "to": "s6",
+      "output": "c1_PubAck__Empty"
     },
     {
       "from": "s6",
       "event": "DeleteRetainedC2",
-      "to": "s6"
+      "to": "s6",
+      "output": "Empty__c2_PubAck"
     },
     {
       "from": "s6",
       "event": "SubscribeC2",
-      "to": "s9"
+      "to": "s9",
+      "output": "Empty__c2_SubAck"
     },
     {
       "from": "s6",
       "event": "UnSubScribeC2",
-      "to": "s6"
+      "to": "s6",
+      "output": "Empty__c2_UnSubAck"
     },
     {
       "from": "s6",
       "event": "DisconnectTCPC1",
-      "to": "s7"
+      "to": "s7",
+      "output": "c1_ConnectionClosed__Empty"
     },
     {
       "from": "s6",
       "event": "DisconnectC1",
-      "to": "s1"
+      "to": "s1",
+      "output": "c1_ConnectionClosed__Empty"
     },
     {
       "from": "s7",
       "event": "ConnectC2",
-      "to": "s12"
+      "to": "s12",
+      "output": "c1_ConnectionClosed__c2_ConnectionClosed"
     },
     {
       "from": "s7",
       "event": "ConnectC1WithWill",
-      "to": "s11"
+      "to": "s11",
+      "output": "c1_ConnAck__Empty"
     },
     {
       "from": "s7",
       "event": "ConnectC1WithWillRetain",
-      "to": "s17"
+      "to": "s17",
+      "output": "c1_ConnAck__Empty"
     },
     {
       "from": "s7",
       "event": "DeleteRetainedC1",
-      "to": "s7"
+      "to": "s7",
+      "output": "c1_ConnectionClosed__Empty"
     },
     {
       "from": "s7",
       "event": "DeleteRetainedC2",
-      "to": "s1"
+      "to": "s1",
+      "output": "c1_ConnectionClosed__c2_PubAck"
     },
     {
       "from": "s7",
       "event": "SubscribeC2",
-      "to": "s10"
+      "to": "s10",
+      "output": "c1_ConnectionClosed__c2_SubAck__Pub(c2,my_topic,bye)"
     },
     {
       "from": "s7",
       "event": "UnSubScribeC2",
-      "to": "s7"
+      "to": "s7",
+      "output": "c1_ConnectionClosed__c2_UnSubAck"
     },
     {
       "from": "s7",
       "event": "DisconnectTCPC1",
-      "to": "s7"
+      "to": "s7",
+      "output": "c1_ConnectionClosed__Empty"
     },
     {
       "from": "s7",
       "event": "DisconnectC1",
-      "to": "s7"
+      "to": "s7",
+      "output": "c1_ConnectionClosed__Empty"
     },
     {
       "from": "s8",
       "event": "ConnectC2",
-      "to": "s6"
+      "to": "s6",
+      "output": "Empty__c2_ConnAck"
     },
     {
       "from": "s8",
       "event": "ConnectC1WithWill",
-      "to": "s12"
+      "to": "s12",
+      "output": "c1_ConnectionClosed__c2_ConnectionClosed"
     },
     {
       "from": "s8",
       "event": "ConnectC1WithWillRetain",
-      "to": "s12"
+      "to": "s12",
+      "output": "c1_ConnectionClosed__c2_ConnectionClosed"
     },
     {
       "from": "s8",
       "event": "DeleteRetainedC1",
-      "to": "s8"
+      "to": "s8",
+      "output": "c1_PubAck__c2_ConnectionClosed"
     },
     {
       "from": "s8",
       "event": "DeleteRetainedC2",
-      "to": "s8"
+      "to": "s8",
+      "output": "Empty__c2_ConnectionClosed"
     },
     {
       "from": "s8",
       "event": "SubscribeC2",
-      "to": "s8"
+      "to": "s8",
+      "output": "Empty__c2_ConnectionClosed"
     },
     {
       "from": "s8",
       "event": "UnSubScribeC2",
-      "to": "s8"
+      "to": "s8",
+      "output": "Empty__c2_ConnectionClosed"
     },
     {
       "from": "s8",
       "event": "DisconnectTCPC1",
-      "to": "s12"
+      "to": "s12",
+      "output": "c1_ConnectionClosed__c2_ConnectionClosed"
     },
     {
       "from": "s8",
       "event": "DisconnectC1",
-      "to": "s0"
+      "to": "s0",
+      "output": "c1_ConnectionClosed__c2_ConnectionClosed"
     },
     {
       "from": "s9",
       "event": "ConnectC2",
-      "to": "s8"
+      "to": "s8",
+      "output": "Empty__c2_ConnectionClosed"
     },
     {
       "from": "s9",
       "event": "ConnectC1WithWill",
-      "to": "s10"
+      "to": "s10",
+      "output": "c1_ConnectionClosed__Pub(c2,my_topic,bye)"
     },
     {
       "from": "s9",
       "event": "ConnectC1WithWillRetain",
-      "to": "s10"
+      "to": "s10",
+      "output": "c1_ConnectionClosed__Pub(c2,my_topic,bye)"
     },
     {
       "from": "s9",
       "event": "DeleteRetainedC1",
-      "to": "s9"
+      "to": "s9",
+      "output": "c1_PubAck__Pub(c2,my_topic,)"
     },
     {
       "from": "s9",
       "event": "DeleteRetainedC2",
-      "to": "s9"
+      "to": "s9",
+      "output": "Empty__Pub(c2,my_topic,)__c2_PubAck"
     },
     {
       "from": "s9",
       "event": "SubscribeC2",
-      "to": "s9"
+      "to": "s9",
+      "output": "Empty__c2_SubAck"
     },
     {
       "from": "s9",
       "event": "UnSubScribeC2",
-      "to": "s6"
+      "to": "s6",
+      "output": "Empty__c2_UnSubAck"
     },
     {
       "from": "s9",
       "event": "DisconnectTCPC1",
-      "to": "s10"
+      "to": "s10",
+      "output": "c1_ConnectionClosed__Pub(c2,my_topic,bye)"
     },
     {
       "from": "s9",
       "event": "DisconnectC1",
-      "to": "s4"
+      "to": "s4",
+      "output": "c1_ConnectionClosed__Empty"
     },
     {
       "from": "s10",
       "event": "ConnectC2",
-      "to": "s12"
+      "to": "s12",
+      "output": "c1_ConnectionClosed__c2_ConnectionClosed"
     },
     {
       "from": "s10",
       "event": "ConnectC1WithWill",
-      "to": "s13"
+      "to": "s13",
+      "output": "c1_ConnAck__Empty"
     },
     {
       "from": "s10",
       "event": "ConnectC1WithWillRetain",
-      "to": "s15"
+      "to": "s15",
+      "output": "c1_ConnAck__Empty"
     },
     {
       "from": "s10",
       "event": "DeleteRetainedC1",
-      "to": "s10"
+      "to": "s10",
+      "output": "c1_ConnectionClosed__Empty"
     },
     {
       "from": "s10",
       "event": "DeleteRetainedC2",
-      "to": "s4"
+      "to": "s4",
+      "output": "c1_ConnectionClosed__Pub(c2,my_topic,)__c2_PubAck"
     },
     {
       "from": "s10",
       "event": "SubscribeC2",
-      "to": "s10"
+      "to": "s10",
+      "output": "c1_ConnectionClosed__c2_SubAck"
     },
     {
       "from": "s10",
       "event": "UnSubScribeC2",
-      "to": "s7"
+      "to": "s7",
+      "output": "c1_ConnectionClosed__c2_UnSubAck"
     },
     {
       "from": "s10",
       "event": "DisconnectTCPC1",
-      "to": "s10"
+      "to": "s10",
+      "output": "c1_ConnectionClosed__Empty"
     },
     {
       "from": "s10",
       "event": "DisconnectC1",
-      "to": "s10"
+      "to": "s10",
+      "output": "c1_ConnectionClosed__Empty"
     },
     {
       "from": "s11",
       "event": "ConnectC2",
-      "to": "s14"
+      "to": "s14",
+      "output": "Empty__c2_ConnectionClosed"
     },
     {
       "from": "s11",
       "event": "ConnectC1WithWill",
-      "to": "s7"
+      "to": "s7",
+      "output": "c1_ConnectionClosed__Empty"
     },
     {
       "from": "s11",
       "event": "ConnectC1WithWillRetain",
-      "to": "s7"
+      "to": "s7",
+      "output": "c1_ConnectionClosed__Empty"
     },
     {
       "from": "s11",
       "event": "DeleteRetainedC1",
-      "to": "s2"
+      "to": "s2",
+      "output": "c1_PubAck__Empty"
     },
     {
       "from": "s11",
       "event": "DeleteRetainedC2",
-      "to": "s2"
+      "to": "s2",
+      "output": "Empty__c2_PubAck"
     },
     {
       "from": "s11",
       "event": "SubscribeC2",
-      "to": "s13"
+      "to": "s13",
+      "output": "Empty__c2_SubAck__Pub(c2,my_topic,bye)"
     },
     {
       "from": "s11",
       "event": "UnSubScribeC2",
-      "to": "s11"
+      "to": "s11",
+      "output": "Empty__c2_UnSubAck"
     },
     {
       "from": "s11",
       "event": "DisconnectTCPC1",
-      "to": "s7"
+      "to": "s7",
+      "output": "c1_ConnectionClosed__Empty"
     },
     {
       "from": "s11",
       "event": "DisconnectC1",
-      "to": "s7"
+      "to": "s7",
+      "output": "c1_ConnectionClosed__Empty"
     },
     {
       "from": "s12",
       "event": "ConnectC2",
-      "to": "s7"
+      "to": "s7",
+      "output": "c1_ConnectionClosed__c2_ConnAck"
     },
     {
       "from": "s12",
       "event": "ConnectC1WithWill",
-      "to": "s14"
+      "to": "s14",
+      "output": "c1_ConnAck__c2_ConnectionClosed"
     },
     {
       "from": "s12",
       "event": "ConnectC1WithWillRetain",
-      "to": "s16"
+      "to": "s16",
+      "output": "c1_ConnAck__c2_ConnectionClosed"
     },
     {
       "from": "s12",
       "event": "DeleteRetainedC1",
-      "to": "s12"
+      "to": "s12",
+      "output": "c1_ConnectionClosed__c2_ConnectionClosed"
     },
     {
       "from": "s12",
       "event": "DeleteRetainedC2",
-      "to": "s12"
+      "to": "s12",
+      "output": "c1_ConnectionClosed__c2_ConnectionClosed"
     },
     {
       "from": "s12",
       "event": "SubscribeC2",
-      "to": "s12"
+      "to": "s12",
+      "output": "c1_ConnectionClosed__c2_ConnectionClosed"
     },
     {
       "from": "s12",
       "event": "UnSubScribeC2",
-      "to": "s12"
+      "to": "s12",
+      "output": "c1_ConnectionClosed__c2_ConnectionClosed"
     },
     {
       "from": "s12",
       "event": "DisconnectTCPC1",
-      "to": "s12"
+      "to": "s12",
+      "output": "c1_ConnectionClosed__c2_ConnectionClosed"
     },
     {
       "from": "s12",
       "event": "DisconnectC1",
-      "to": "s12"
+      "to": "s12",
+      "output": "c1_ConnectionClosed__c2_ConnectionClosed"
     },
     {
       "from": "s13",
       "event": "ConnectC2",
-      "to": "s14"
+      "to": "s14",
+      "output": "Empty__c2_ConnectionClosed"
     },
     {
       "from": "s13",
       "event": "ConnectC1WithWill",
-      "to": "s10"
+      "to": "s10",
+      "output": "c1_ConnectionClosed__Pub(c2,my_topic,bye)"
     },
     {
       "from": "s13",
       "event": "ConnectC1WithWillRetain",
-      "to": "s10"
+      "to": "s10",
+      "output": "c1_ConnectionClosed__Pub(c2,my_topic,bye)"
     },
     {
       "from": "s13",
       "event": "DeleteRetainedC1",
-      "to": "s5"
+      "to": "s5",
+      "output": "c1_PubAck__Pub(c2,my_topic,)"
     },
     {
       "from": "s13",
       "event": "DeleteRetainedC2",
-      "to": "s5"
+      "to": "s5",
+      "output": "Empty__Pub(c2,my_topic,)__c2_PubAck"
     },
     {
       "from": "s13",
       "event": "SubscribeC2",
-      "to": "s13"
+      "to": "s13",
+      "output": "Empty__c2_SubAck"
     },
     {
       "from": "s13",
       "event": "UnSubScribeC2",
-      "to": "s11"
+      "to": "s11",
+      "output": "Empty__c2_UnSubAck"
     },
     {
       "from": "s13",
       "event": "DisconnectTCPC1",
-      "to": "s10"
+      "to": "s10",
+      "output": "c1_ConnectionClosed__Pub(c2,my_topic,bye)"
     },
     {
       "from": "s13",
       "event": "DisconnectC1",
-      "to": "s10"
+      "to": "s10",
+      "output": "c1_ConnectionClosed__Empty"
     },
     {
       "from": "s14",
       "event": "ConnectC2",
-      "to": "s11"
+      "to": "s11",
+      "output": "Empty__c2_ConnAck"
     },
     {
       "from": "s14",
       "event": "ConnectC1WithWill",
-      "to": "s12"
+      "to": "s12",
+      "output": "c1_ConnectionClosed__c2_ConnectionClosed"
     },
     {
       "from": "s14",
       "event": "ConnectC1WithWillRetain",
-      "to": "s12"
+      "to": "s12",
+      "output": "c1_ConnectionClosed__c2_ConnectionClosed"
     },
     {
       "from": "s14",
       "event": "DeleteRetainedC1",
-      "to": "s3"
+      "to": "s3",
+      "output": "c1_PubAck__c2_ConnectionClosed"
     },
     {
       "from": "s14",
       "event": "DeleteRetainedC2",
-      "to": "s14"
+      "to": "s14",
+      "output": "Empty__c2_ConnectionClosed"
     },
     {
       "from": "s14",
       "event": "SubscribeC2",
-      "to": "s14"
+      "to": "s14",
+      "output": "Empty__c2_ConnectionClosed"
     },
     {
       "from": "s14",
       "event": "UnSubScribeC2",
-      "to": "s14"
+      "to": "s14",
+      "output": "Empty__c2_ConnectionClosed"
     },
     {
       "from": "s14",
       "event": "DisconnectTCPC1",
-      "to": "s12"
+      "to": "s12",
+      "output": "c1_ConnectionClosed__c2_ConnectionClosed"
     },
     {
       "from": "s14",
       "event": "DisconnectC1",
-      "to": "s12"
+      "to": "s12",
+      "output": "c1_ConnectionClosed__c2_ConnectionClosed"
     },
     {
       "from": "s15",
       "event": "ConnectC2",
-      "to": "s16"
+      "to": "s16",
+      "output": "Empty__c2_ConnectionClosed"
     },
     {
       "from": "s15",
       "event": "ConnectC1WithWill",
-      "to": "s10"
+      "to": "s10",
+      "output": "c1_ConnectionClosed__Pub(c2,my_topic,bye)"
     },
     {
       "from": "s15",
       "event": "ConnectC1WithWillRetain",
-      "to": "s10"
+      "to": "s10",
+      "output": "c1_ConnectionClosed__Pub(c2,my_topic,bye)"
     },
     {
       "from": "s15",
       "event": "DeleteRetainedC1",
-      "to": "s9"
+      "to": "s9",
+      "output": "c1_PubAck__Pub(c2,my_topic,)"
     },
     {
       "from": "s15",
       "event": "DeleteRetainedC2",
-      "to": "s9"
+      "to": "s9",
+      "output": "Empty__Pub(c2,my_topic,)__c2_PubAck"
     },
     {
       "from": "s15",
       "event": "SubscribeC2",
-      "to": "s15"
+      "to": "s15",
+      "output": "Empty__c2_SubAck"
     },
     {
       "from": "s15",
       "event": "UnSubScribeC2",
-      "to": "s17"
+      "to": "s17",
+      "output": "Empty__c2_UnSubAck"
     },
     {
       "from": "s15",
       "event": "DisconnectTCPC1",
-      "to": "s10"
+      "to": "s10",
+      "output": "c1_ConnectionClosed__Pub(c2,my_topic,bye)"
     },
     {
       "from": "s15",
       "event": "DisconnectC1",
-      "to": "s10"
+      "to": "s10",
+      "output": "c1_ConnectionClosed__Empty"
     },
     {
       "from": "s16",
       "event": "ConnectC2",
-      "to": "s17"
+      "to": "s17",
+      "output": "Empty__c2_ConnAck"
     },
     {
       "from": "s16",
       "event": "ConnectC1WithWill",
-      "to": "s12"
+      "to": "s12",
+      "output": "c1_ConnectionClosed__c2_ConnectionClosed"
     },
     {
       "from": "s16",
       "event": "ConnectC1WithWillRetain",
-      "to": "s12"
+      "to": "s12",
+      "output": "c1_ConnectionClosed__c2_ConnectionClosed"
     },
     {
       "from": "s16",
       "event": "DeleteRetainedC1",
-      "to": "s8"
+      "to": "s8",
+      "output": "c1_PubAck__c2_ConnectionClosed"
     },
     {
       "from": "s16",
       "event": "DeleteRetainedC2",
-      "to": "s16"
+      "to": "s16",
+      "output": "Empty__c2_ConnectionClosed"
     },
     {
       "from": "s16",
       "event": "SubscribeC2",
-      "to": "s16"
+      "to": "s16",
+      "output": "Empty__c2_ConnectionClosed"
     },
     {
       "from": "s16",
       "event": "UnSubScribeC2",
-      "to": "s16"
+      "to": "s16",
+      "output": "Empty__c2_ConnectionClosed"
     },
     {
       "from": "s16",
       "event": "DisconnectTCPC1",
-      "to": "s12"
+      "to": "s12",
+      "output": "c1_ConnectionClosed__c2_ConnectionClosed"
     },
     {
       "from": "s16",
       "event": "DisconnectC1",
-      "to": "s12"
+      "to": "s12",
+      "output": "c1_ConnectionClosed__c2_ConnectionClosed"
     },
     {
       "from": "s17",
       "event": "ConnectC2",
-      "to": "s16"
+      "to": "s16",
+      "output": "Empty__c2_ConnectionClosed"
     },
     {
       "from": "s17",
       "event": "ConnectC1WithWill",
-      "to": "s7"
+      "to": "s7",
+      "output": "c1_ConnectionClosed__Empty"
     },
     {
       "from": "s17",
       "event": "ConnectC1WithWillRetain",
-      "to": "s7"
+      "to": "s7",
+      "output": "c1_ConnectionClosed__Empty"
     },
     {
       "from": "s17",
       "event": "DeleteRetainedC1",
-      "to": "s6"
+      "to": "s6",
+      "output": "c1_PubAck__Empty"
     },
     {
       "from": "s17",
       "event": "DeleteRetainedC2",
-      "to": "s6"
+      "to": "s6",
+      "output": "Empty__c2_PubAck"
     },
     {
       "from": "s17",
       "event": "SubscribeC2",
-      "to": "s15"
+      "to": "s15",
+      "output": "Empty__c2_SubAck__Pub(c2,my_topic,bye)"
     },
     {
       "from": "s17",
       "event": "UnSubScribeC2",
-      "to": "s17"
+      "to": "s17",
+      "output": "Empty__c2_UnSubAck"
     },
     {
       "from": "s17",
       "event": "DisconnectTCPC1",
-      "to": "s7"
+      "to": "s7",
+      "output": "c1_ConnectionClosed__Empty"
     },
     {
       "from": "s17",
       "event": "DisconnectC1",
-      "to": "s7"
+      "to": "s7",
+      "output": "c1_ConnectionClosed__Empty"
     }
   ]
 }
