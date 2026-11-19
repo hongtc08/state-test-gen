@@ -21,7 +21,7 @@ state-test-gen/
 │   ├── sut.py              # [N4] Hệ thống thử nghiệm (SUT) chạy máy trạng thái & mutant
 │   ├── mutation.py         # [N4] Sinh mutant (4 toán tử) và tính mutation score
 │   └── run.py              # [N4] Runner chạy thực nghiệm 30 seeds, xuất CSV
-├── models/                 # [N1] Các mô hình máy trạng thái JSON (login_mini, login, coffeemachine, ActiveMQ, TCP_Linux_Server)
+├── models/                 # [N1] Các mô hình máy trạng thái JSON (4 benchmark chính: TCP_Windows8_Client, ActiveMQ, GnuTLS_3.3.8_client_full, Dropbear-v2020.81; và mô hình test nội bộ)
 ├── raw_dot/                # [N1] File nguồn Graphviz (.dot) tải từ Automata Wiki
 ├── scripts/                # [N1] Công cụ tiện ích
 │   └── dot_to_json.py      # [N1] Chuyển đổi .dot (Mealy/DFA) sang JSON chuẩn
@@ -89,7 +89,7 @@ python -m unittest discover -s tests -p "test_*.py" -v
 ```
 - **Quy ước bắt buộc giữa N1 và N4:**
   1. Trường `"states"` phải liệt kê đầy đủ **100%** tập trạng thái của mô hình (để N4 dùng trực tiếp khi sinh mutant bằng toán tử *đổi đích transition*).
-  2. Máy trạng thái xác định (*Deterministic FSM*), không điều kiện phụ (*guard*): mỗi cặp `(from, event)` chỉ có tối đa 1 trạng thái đích `to`.
+  2. Máy trạng thái xác định (*Deterministic FSM*), không điều kiện phụ (*guard*): mỗi cặp `(from, event)` chỉ có tối đa 1 trạng thái đích `to`; mỗi transition có thể kèm trường tùy chọn `"output"` (chuỗi đầu ra Mealy phía sau dấu `/` từ `.dot`).
 
 ### 4.2. Giao diện lớp `Environment` (`src/env.py`)
 ```python
@@ -116,7 +116,7 @@ class Environment:
 ### 4.3. Giao diện `SUT` (`src/sut.py`) & Quy ước `"INVALID"`
 - `SUT(model_or_path).execute(events: list[str]) -> list[str]`:
   - Khởi tạo từ `initial` (`trace = [initial]`).
-  - Với mỗi `event` trong `events`: nếu `(current_state, event)` hợp lệ thì chuyển sang `next_state` và ghi `next_state` vào `trace`; nếu **không hợp lệ** (ví dụ trên mutant bị xóa cạnh hoặc đổi sự kiện), **giữ nguyên `current_state` và ghi `"INVALID"` vào vị trí tương ứng trong `trace`** (không ném exception).
+  - Với mỗi `event` trong `events`: nếu `(current_state, event)` hợp lệ thì ghi nhận giá trị `"output"` của cạnh vào `trace` (nếu transition không khai báo `"output"` thì fallback về `next_state`) rồi chuyển sang `next_state`; nếu **không hợp lệ** (ví dụ trên mutant bị xóa cạnh hoặc đổi sự kiện), **giữ nguyên `current_state` và ghi `"INVALID"` vào vị trí tương ứng trong `trace`** (không ném exception).
 
 ### 4.4. Định dạng 2 file CSV kết quả (`results/`)
 1. **`results/convergence.csv`** *(ghi mỗi 50 bước để vẽ đường cong hội tụ)*:
@@ -129,20 +129,27 @@ class Environment:
    ```
 
 ### 4.5. Mô hình & Công cụ đã hoàn thành của N1
-- **Danh sách các mô hình JSON hiện có trong `models/`:**
+- **4 mô hình benchmark chính thức dùng cho thực nghiệm bài báo** *(tải từ Automata Wiki, thuộc 4 giao thức thực tế khác nhau ở dải quy mô `13–21` trạng thái / `130–252` chuyển tiếp phù hợp với ngân sách $B = 3.000$)*:
 
-  | File mô hình | Nguồn | States | Transitions | Transition-Pairs | Ghi chú |
+  | File mô hình | File nguồn `.dot` | States | Transitions | Transition-Pairs | Đặc điểm cấu trúc |
   |---|---|---:|---:|---:|---|
-  | `models/login_mini.json` | Tự thiết kế | 6 | 11 | — | Mô hình tối giản dùng cho smoke test |
-  | `models/login.json` | Tự thiết kế | 11 | 27 | 80 | Có nhánh sâu 6–7 bước, bẫy khóa `Locked`, bẫy reset `cancel`/`timeout` |
-  | `models/coffeemachine.json` | `raw_dot/coffeemachine.dot` | 6 | 24 | 96 | Mô hình máy pha cà phê chuẩn |
-  | `models/ActiveMQ__two_client_will_retain.json` | `raw_dot/ActiveMQ__two_client_will_retain.dot` | 18 | 162 | 1.458 | Giao thức MQTT/ActiveMQ (quy mô vừa) |
-  | `models/TCP_Linux_Server.json` | `raw_dot/TCP_Linux_Server.dot` | 57 | 684 | 8.208 | Máy trạng thái TCP Linux Server (quy mô lớn) |
+  | `models/TCP_Windows8_Client.json` | `raw_dot/TCP_Windows8_Client.dot` | 13 | 130 | 1.300 | Giao thức TCP (Windows 8 Client), `initial="s0"`, độ sâu BFS 4, 4 cạnh reset về `s0` |
+  | `models/GnuTLS_3.3.8_client_full.json` | `raw_dot/GnuTLS_3.3.8_client_full.dot` | 15 | 180 | 2.160 | Giao thức TLS (GnuTLS 3.3.8 Client), `initial="5"`, độ sâu BFS 5, bẫy đóng kết nối (`14`) |
+  | `models/ActiveMQ__two_client_will_retain.json` | `raw_dot/ActiveMQ__two_client_will_retain.dot` | 18 | 162 | 1.458 | Giao thức MQTT/ActiveMQ (2 clients), `initial="s0"`, độ sâu BFS 5, 7 cạnh reset về `s0` |
+  | `models/Dropbear-v2020.81.json` | `raw_dot/Dropbear-v2020.81.dot` | 21 | 252 | 3.024 | Giao thức SSH (Dropbear v2020.81), `initial="s0"`, độ sâu BFS 8, nhánh bắt tay/xác thực sâu |
 
-- **`scripts/dot_to_json.py`**: Công cụ CLI chuyển đổi file `.dot` (Mealy Machine / DFA từ Automata Wiki, hỗ trợ cả nhãn chuỗi `"..."` và nhãn bảng HTML `<...>`) sang JSON chuẩn:
+- **Các mô hình phụ trợ dùng cho kiểm thử nội bộ** *(không dùng làm số liệu benchmark chính trong bài báo)*:
+  - `models/login_mini.json`: 6 states, 8 transitions, 10 pairs — dùng cho smoke test (`tests/test_smoke.py`, `src/mutation.py`).
+  - `models/login.json`: 11 states, 27 transitions, 48 pairs — dùng cho unit test & kiểm thử tích hợp (`tests/test_env.py`, `tests/test_algos_n3.py`).
+  - *(Lưu ý: `models/coffeemachine.json` [6s, 24t, 96p] quá dễ ở $B = 3.000$ và `models/TCP_Linux_Server.json` [57s, 684t, 8.208p] quá lớn cho ngân sách $B = 3.000$ nên chỉ giữ lại tham khảo, không chạy thực nghiệm chính).*
+
+- **`scripts/dot_to_json.py`**: Công cụ CLI chuyển đổi file `.dot` (Mealy Machine / DFA từ Automata Wiki, hỗ trợ cả nhãn chuỗi `"..."`, nhãn bảng HTML `<...>`, nhận diện `initial` qua `__start0` / `[color="red"]` / node đầu tiên hoặc cờ `--initial`) sang JSON chuẩn:
   ```bash
   # Chuyển đổi 1 file cụ thể
   python scripts/dot_to_json.py --input raw_dot/example.dot --output models/example.json --name example
+
+  # Chỉ định trạng thái khởi tạo thủ công nếu cần
+  python scripts/dot_to_json.py --input raw_dot/example.dot --initial s0
 
   # Chuyển đổi hàng loạt toàn bộ raw_dot/*.dot -> models/*.json và in bảng thống kê
   python scripts/dot_to_json.py

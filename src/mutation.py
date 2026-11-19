@@ -10,14 +10,14 @@ from __future__ import annotations
 
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
 
 try:
     from src.sut import INVALID_MARKER, SUT, load_model
 except ImportError:
     from sut import INVALID_MARKER, SUT, load_model
 
-StepOutcome = tuple[str, str] | None
+StepOutcome = Optional[tuple[str, str]]
 MutantDelta = dict[tuple[str, str], StepOutcome]
 
 
