@@ -1,0 +1,1103 @@
+{
+  "name": "GnuTLS_3.3.8_client_full",
+  "initial": "5",
+  "states": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14"
+  ],
+  "transitions": [
+    {
+      "from": "5",
+      "event": "ApplicationData",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "5",
+      "event": "ApplicationDataEmpty",
+      "to": "5",
+      "output": "Empty"
+    },
+    {
+      "from": "5",
+      "event": "CertificateRequest",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "5",
+      "event": "ChangeCipherSpec",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "5",
+      "event": "EmptyCertificate",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "5",
+      "event": "Finished",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "5",
+      "event": "HeartbeatRequest",
+      "to": "4",
+      "output": "Empty"
+    },
+    {
+      "from": "5",
+      "event": "HeartbeatResponse",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "5",
+      "event": "ServerCertificate",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "5",
+      "event": "ServerHelloDHE",
+      "to": "7",
+      "output": "Empty"
+    },
+    {
+      "from": "5",
+      "event": "ServerHelloDone",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "5",
+      "event": "ServerHelloRSA",
+      "to": "9",
+      "output": "Empty"
+    },
+    {
+      "from": "0",
+      "event": "ApplicationData",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "0",
+      "event": "ApplicationDataEmpty",
+      "to": "0",
+      "output": "Empty"
+    },
+    {
+      "from": "0",
+      "event": "CertificateRequest",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "0",
+      "event": "ChangeCipherSpec",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "0",
+      "event": "EmptyCertificate",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "0",
+      "event": "Finished",
+      "to": "14",
+      "output": "Alert Fatal (Internal error) & ConnectionClosed"
+    },
+    {
+      "from": "0",
+      "event": "HeartbeatRequest",
+      "to": "0",
+      "output": "Empty"
+    },
+    {
+      "from": "0",
+      "event": "HeartbeatResponse",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "0",
+      "event": "ServerCertificate",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "0",
+      "event": "ServerHelloDHE",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "0",
+      "event": "ServerHelloDone",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "0",
+      "event": "ServerHelloRSA",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "1",
+      "event": "ApplicationData",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "1",
+      "event": "ApplicationDataEmpty",
+      "to": "1",
+      "output": "Empty"
+    },
+    {
+      "from": "1",
+      "event": "CertificateRequest",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "1",
+      "event": "ChangeCipherSpec",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "1",
+      "event": "EmptyCertificate",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "1",
+      "event": "Finished",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "1",
+      "event": "HeartbeatRequest",
+      "to": "1",
+      "output": "Empty"
+    },
+    {
+      "from": "1",
+      "event": "HeartbeatResponse",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "1",
+      "event": "ServerCertificate",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "1",
+      "event": "ServerHelloDHE",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "1",
+      "event": "ServerHelloDone",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "1",
+      "event": "ServerHelloRSA",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "2",
+      "event": "ApplicationData",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "2",
+      "event": "ApplicationDataEmpty",
+      "to": "2",
+      "output": "Empty"
+    },
+    {
+      "from": "2",
+      "event": "CertificateRequest",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "2",
+      "event": "ChangeCipherSpec",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "2",
+      "event": "EmptyCertificate",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "2",
+      "event": "Finished",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "2",
+      "event": "HeartbeatRequest",
+      "to": "2",
+      "output": "Empty"
+    },
+    {
+      "from": "2",
+      "event": "HeartbeatResponse",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "2",
+      "event": "ServerCertificate",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "2",
+      "event": "ServerHelloDHE",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "2",
+      "event": "ServerHelloDone",
+      "to": "10",
+      "output": "HandshakeCertificateHandshakeClientKeyExchangeHandshakeCertificateVerifyChangeCipherSpec & Finished"
+    },
+    {
+      "from": "2",
+      "event": "ServerHelloRSA",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "3",
+      "event": "ApplicationData",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "3",
+      "event": "ApplicationDataEmpty",
+      "to": "3",
+      "output": "Empty"
+    },
+    {
+      "from": "3",
+      "event": "CertificateRequest",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "3",
+      "event": "ChangeCipherSpec",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "3",
+      "event": "EmptyCertificate",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "3",
+      "event": "Finished",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "3",
+      "event": "HeartbeatRequest",
+      "to": "2",
+      "output": "Empty"
+    },
+    {
+      "from": "3",
+      "event": "HeartbeatResponse",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "3",
+      "event": "ServerCertificate",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "3",
+      "event": "ServerHelloDHE",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "3",
+      "event": "ServerHelloDone",
+      "to": "11",
+      "output": "HandshakeCertificateHandshakeClientKeyExchangeHandshakeCertificateVerifyChangeCipherSpec & Finished"
+    },
+    {
+      "from": "3",
+      "event": "ServerHelloRSA",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "4",
+      "event": "ApplicationData",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "4",
+      "event": "ApplicationDataEmpty",
+      "to": "4",
+      "output": "Empty"
+    },
+    {
+      "from": "4",
+      "event": "CertificateRequest",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "4",
+      "event": "ChangeCipherSpec",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "4",
+      "event": "EmptyCertificate",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "4",
+      "event": "Finished",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "4",
+      "event": "HeartbeatRequest",
+      "to": "4",
+      "output": "Empty"
+    },
+    {
+      "from": "4",
+      "event": "HeartbeatResponse",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "4",
+      "event": "ServerCertificate",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "4",
+      "event": "ServerHelloDHE",
+      "to": "7",
+      "output": "Empty"
+    },
+    {
+      "from": "4",
+      "event": "ServerHelloDone",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "4",
+      "event": "ServerHelloRSA",
+      "to": "8",
+      "output": "Empty"
+    },
+    {
+      "from": "6",
+      "event": "ApplicationData",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "6",
+      "event": "ApplicationDataEmpty",
+      "to": "6",
+      "output": "Empty"
+    },
+    {
+      "from": "6",
+      "event": "CertificateRequest",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "6",
+      "event": "ChangeCipherSpec",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "6",
+      "event": "EmptyCertificate",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "6",
+      "event": "Finished",
+      "to": "14",
+      "output": "ApplicationData & Alert Warning (Close notify) & ConnectionClosed"
+    },
+    {
+      "from": "6",
+      "event": "HeartbeatRequest",
+      "to": "0",
+      "output": "Empty"
+    },
+    {
+      "from": "6",
+      "event": "HeartbeatResponse",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "6",
+      "event": "ServerCertificate",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "6",
+      "event": "ServerHelloDHE",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "6",
+      "event": "ServerHelloDone",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "6",
+      "event": "ServerHelloRSA",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "7",
+      "event": "ApplicationData",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "7",
+      "event": "ApplicationDataEmpty",
+      "to": "7",
+      "output": "Empty"
+    },
+    {
+      "from": "7",
+      "event": "CertificateRequest",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "7",
+      "event": "ChangeCipherSpec",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "7",
+      "event": "EmptyCertificate",
+      "to": "14",
+      "output": "Alert2.71ConnectionClosed"
+    },
+    {
+      "from": "7",
+      "event": "Finished",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "7",
+      "event": "HeartbeatRequest",
+      "to": "7",
+      "output": "Empty"
+    },
+    {
+      "from": "7",
+      "event": "HeartbeatResponse",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "7",
+      "event": "ServerCertificate",
+      "to": "1",
+      "output": "Empty"
+    },
+    {
+      "from": "7",
+      "event": "ServerHelloDHE",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "7",
+      "event": "ServerHelloDone",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "7",
+      "event": "ServerHelloRSA",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "8",
+      "event": "ApplicationData",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "8",
+      "event": "ApplicationDataEmpty",
+      "to": "8",
+      "output": "Empty"
+    },
+    {
+      "from": "8",
+      "event": "CertificateRequest",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "8",
+      "event": "ChangeCipherSpec",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "8",
+      "event": "EmptyCertificate",
+      "to": "14",
+      "output": "Alert2.71ConnectionClosed"
+    },
+    {
+      "from": "8",
+      "event": "Finished",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "8",
+      "event": "HeartbeatRequest",
+      "to": "8",
+      "output": "Empty"
+    },
+    {
+      "from": "8",
+      "event": "HeartbeatResponse",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "8",
+      "event": "ServerCertificate",
+      "to": "12",
+      "output": "Empty"
+    },
+    {
+      "from": "8",
+      "event": "ServerHelloDHE",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "8",
+      "event": "ServerHelloDone",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "8",
+      "event": "ServerHelloRSA",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "9",
+      "event": "ApplicationData",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "9",
+      "event": "ApplicationDataEmpty",
+      "to": "9",
+      "output": "Empty"
+    },
+    {
+      "from": "9",
+      "event": "CertificateRequest",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "9",
+      "event": "ChangeCipherSpec",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "9",
+      "event": "EmptyCertificate",
+      "to": "14",
+      "output": "Alert2.71ConnectionClosed"
+    },
+    {
+      "from": "9",
+      "event": "Finished",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "9",
+      "event": "HeartbeatRequest",
+      "to": "8",
+      "output": "Empty"
+    },
+    {
+      "from": "9",
+      "event": "HeartbeatResponse",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "9",
+      "event": "ServerCertificate",
+      "to": "13",
+      "output": "Empty"
+    },
+    {
+      "from": "9",
+      "event": "ServerHelloDHE",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "9",
+      "event": "ServerHelloDone",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "9",
+      "event": "ServerHelloRSA",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "10",
+      "event": "ApplicationData",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "10",
+      "event": "ApplicationDataEmpty",
+      "to": "10",
+      "output": "Empty"
+    },
+    {
+      "from": "10",
+      "event": "CertificateRequest",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "10",
+      "event": "ChangeCipherSpec",
+      "to": "0",
+      "output": "Empty"
+    },
+    {
+      "from": "10",
+      "event": "EmptyCertificate",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "10",
+      "event": "Finished",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "10",
+      "event": "HeartbeatRequest",
+      "to": "10",
+      "output": "Empty"
+    },
+    {
+      "from": "10",
+      "event": "HeartbeatResponse",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "10",
+      "event": "ServerCertificate",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "10",
+      "event": "ServerHelloDHE",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "10",
+      "event": "ServerHelloDone",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "10",
+      "event": "ServerHelloRSA",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "11",
+      "event": "ApplicationData",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "11",
+      "event": "ApplicationDataEmpty",
+      "to": "11",
+      "output": "Empty"
+    },
+    {
+      "from": "11",
+      "event": "CertificateRequest",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "11",
+      "event": "ChangeCipherSpec",
+      "to": "6",
+      "output": "Empty"
+    },
+    {
+      "from": "11",
+      "event": "EmptyCertificate",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "11",
+      "event": "Finished",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "11",
+      "event": "HeartbeatRequest",
+      "to": "10",
+      "output": "Empty"
+    },
+    {
+      "from": "11",
+      "event": "HeartbeatResponse",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "11",
+      "event": "ServerCertificate",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "11",
+      "event": "ServerHelloDHE",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "11",
+      "event": "ServerHelloDone",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "11",
+      "event": "ServerHelloRSA",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "12",
+      "event": "ApplicationData",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "12",
+      "event": "ApplicationDataEmpty",
+      "to": "12",
+      "output": "Empty"
+    },
+    {
+      "from": "12",
+      "event": "CertificateRequest",
+      "to": "2",
+      "output": "Empty"
+    },
+    {
+      "from": "12",
+      "event": "ChangeCipherSpec",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "12",
+      "event": "EmptyCertificate",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "12",
+      "event": "Finished",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "12",
+      "event": "HeartbeatRequest",
+      "to": "12",
+      "output": "Empty"
+    },
+    {
+      "from": "12",
+      "event": "HeartbeatResponse",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "12",
+      "event": "ServerCertificate",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "12",
+      "event": "ServerHelloDHE",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "12",
+      "event": "ServerHelloDone",
+      "to": "10",
+      "output": "HandshakeClientKeyExchangeChangeCipherSpec & Finished"
+    },
+    {
+      "from": "12",
+      "event": "ServerHelloRSA",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "13",
+      "event": "ApplicationData",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "13",
+      "event": "ApplicationDataEmpty",
+      "to": "13",
+      "output": "Empty"
+    },
+    {
+      "from": "13",
+      "event": "CertificateRequest",
+      "to": "3",
+      "output": "Empty"
+    },
+    {
+      "from": "13",
+      "event": "ChangeCipherSpec",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "13",
+      "event": "EmptyCertificate",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "13",
+      "event": "Finished",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "13",
+      "event": "HeartbeatRequest",
+      "to": "12",
+      "output": "Empty"
+    },
+    {
+      "from": "13",
+      "event": "HeartbeatResponse",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "13",
+      "event": "ServerCertificate",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "13",
+      "event": "ServerHelloDHE",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "13",
+      "event": "ServerHelloDone",
+      "to": "11",
+      "output": "HandshakeClientKeyExchangeChangeCipherSpec & Finished"
+    },
+    {
+      "from": "13",
+      "event": "ServerHelloRSA",
+      "to": "14",
+      "output": "Alert Fatal (Unexpected message) & ConnectionClosed"
+    },
+    {
+      "from": "14",
+      "event": "ApplicationData",
+      "to": "14",
+      "output": "ConnectionClosed"
+    },
+    {
+      "from": "14",
+      "event": "ApplicationDataEmpty",
+      "to": "14",
+      "output": "ConnectionClosed"
+    },
+    {
+      "from": "14",
+      "event": "CertificateRequest",
+      "to": "14",
+      "output": "ConnectionClosed"
+    },
+    {
+      "from": "14",
+      "event": "ChangeCipherSpec",
+      "to": "14",
+      "output": "ConnectionClosed"
+    },
+    {
+      "from": "14",
+      "event": "EmptyCertificate",
+      "to": "14",
+      "output": "ConnectionClosed"
+    },
+    {
+      "from": "14",
+      "event": "Finished",
+      "to": "14",
+      "output": "ConnectionClosed"
+    },
+    {
+      "from": "14",
+      "event": "HeartbeatRequest",
+      "to": "14",
+      "output": "ConnectionClosed"
+    },
+    {
+      "from": "14",
+      "event": "HeartbeatResponse",
+      "to": "14",
+      "output": "ConnectionClosed"
+    },
+    {
+      "from": "14",
+      "event": "ServerCertificate",
+      "to": "14",
+      "output": "ConnectionClosed"
+    },
+    {
+      "from": "14",
+      "event": "ServerHelloDHE",
+      "to": "14",
+      "output": "ConnectionClosed"
+    },
+    {
+      "from": "14",
+      "event": "ServerHelloDone",
+      "to": "14",
+      "output": "ConnectionClosed"
+    },
+    {
+      "from": "14",
+      "event": "ServerHelloRSA",
+      "to": "14",
+      "output": "ConnectionClosed"
+    }
+  ]
+}
