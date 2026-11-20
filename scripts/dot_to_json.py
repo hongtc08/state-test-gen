@@ -18,6 +18,10 @@ from typing import Any
 START_EDGE_PATTERN = re.compile(
     r'^\s*__start0\s*->\s*(?:"([^"]+)"|([A-Za-z0-9_.\-]+))\s*(?:\[[^\]]*\])?\s*;?\s*$'
 )
+NODE_DECL_PATTERN = re.compile(
+    r'^\s*(?:"([^"]+)"|([A-Za-z0-9_.\-]+))\s*(?:\[(.*)\])?\s*;?\s*$'
+)
+RED_COLOR_PATTERN = re.compile(r'color\s*=\s*"?red"?', re.IGNORECASE)
 TRANSITION_EDGE_PATTERN = re.compile(
     r'^\s*(?:"([^"]+)"|([A-Za-z0-9_.\-]+))\s*->\s*(?:"([^"]+)"|([A-Za-z0-9_.\-]+))\s*\[(.*)\]\s*;?\s*$'
 )
@@ -37,22 +41,32 @@ def _unquote(quoted: str | None, plain: str | None) -> str:
     return value.strip()
 
 
-def _extract_event(raw_label: str) -> str:
-    """Tách tên sự kiện đứng trước dấu '/' (nếu có) và loại bỏ khoảng trắng thừa."""
+def _extract_event_and_output(raw_label: str) -> tuple[str, str | None]:
+    """Tách tên sự kiện và chuỗi output Mealy (phía sau dấu '/' nếu có)."""
     unescaped = raw_label.replace('\\"', '"').strip()
     if "/" in unescaped:
-        event_part = unescaped.split("/", 1)[0]
-    else:
-        event_part = unescaped
-    return event_part.strip()
+        event_part, output_part = unescaped.split("/", 1)
+        output_clean = output_part.strip() or None
+        return event_part.strip(), output_clean
+    return unescaped.strip(), None
 
 
-def parse_dot_file(dot_path: Path, model_name: str | None = None) -> tuple[dict[str, Any], int]:
+def _extract_event(raw_label: str) -> str:
+    """Tách tên sự kiện đứng trước dấu '/' (nếu có) và loại bỏ khoảng trắng thừa."""
+    return _extract_event_and_output(raw_label)[0]
+
+
+def parse_dot_file(
+    dot_path: Path,
+    model_name: str | None = None,
+    initial_override: str | None = None,
+) -> tuple[dict[str, Any], int]:
     """Đọc và phân tích một file .dot thành cấu trúc từ điển JSON chuẩn.
 
     Args:
         dot_path: Đường dẫn đến file .dot nguồn.
         model_name: Tên mô hình dùng cho trường `"name"`. Nếu là None, lấy tên file gốc.
+        initial_override: Tên trạng thái khởi tạo chỉ định thủ công (nếu có).
 
     Returns:
         Bộ đôi `(model_dict, duplicate_count)` gồm cấu trúc JSON chuẩn và số lượng
@@ -66,8 +80,11 @@ def parse_dot_file(dot_path: Path, model_name: str | None = None) -> tuple[dict[
         raise FileNotFoundError(f"Không tìm thấy tệp .dot: {dot_path}")
 
     content = dot_path.read_text(encoding="utf-8")
-    initial_state: str | None = None
-    raw_transitions: list[tuple[str, str, str]] = []
+    initial_state: str | None = initial_override.strip() if initial_override else None
+    red_initial_state: str | None = None
+    first_declared_node: str | None = None
+    raw_transitions: list[tuple[str, str, str, str | None]] = []
+    dot_keywords = {"digraph", "graph", "node", "edge", "subgraph", "__start0"}
 
     for line in content.splitlines():
         stripped = line.strip()
@@ -76,7 +93,8 @@ def parse_dot_file(dot_path: Path, model_name: str | None = None) -> tuple[dict[
 
         start_match = START_EDGE_PATTERN.match(stripped)
         if start_match:
-            initial_state = _unquote(start_match.group(1), start_match.group(2))
+            if initial_state is None:
+                initial_state = _unquote(start_match.group(1), start_match.group(2))
             continue
 
         edge_match = TRANSITION_EDGE_PATTERN.match(stripped)
@@ -99,11 +117,23 @@ def parse_dot_file(dot_path: Path, model_name: str | None = None) -> tuple[dict[
                     continue
                 raw_label = HTML_TAG_PATTERN.sub("", html_match.group(1))
 
-            event = _extract_event(raw_label)
+            event, output = _extract_event_and_output(raw_label)
             if not event:
                 continue
 
-            raw_transitions.append((src, event, dst))
+            raw_transitions.append((src, event, dst, output))
+            continue
+
+        if "->" not in stripped and "=" not in stripped.split("[", 1)[0]:
+            node_match = NODE_DECL_PATTERN.match(stripped)
+            if node_match:
+                node_name = _unquote(node_match.group(1), node_match.group(2))
+                attrs = node_match.group(3) or ""
+                if node_name and node_name.lower() not in dot_keywords:
+                    if first_declared_node is None:
+                        first_declared_node = node_name
+                    if red_initial_state is None and RED_COLOR_PATTERN.search(attrs):
+                        red_initial_state = node_name
 
     seen_pairs: set[tuple[str, str]] = set()
     deterministic_transitions: list[dict[str, str]] = []
@@ -113,7 +143,7 @@ def parse_dot_file(dot_path: Path, model_name: str | None = None) -> tuple[dict[
     if initial_state is not None:
         discovered_states.add(initial_state)
 
-    for src, event, dst in raw_transitions:
+    for src, event, dst, output in raw_transitions:
         discovered_states.add(src)
         discovered_states.add(dst)
 
@@ -123,20 +153,30 @@ def parse_dot_file(dot_path: Path, model_name: str | None = None) -> tuple[dict[
             continue
 
         seen_pairs.add(key)
-        deterministic_transitions.append(
-            {
-                "from": src,
-                "event": event,
-                "to": dst,
-            }
-        )
+        trans_entry: dict[str, str] = {
+            "from": src,
+            "event": event,
+            "to": dst,
+        }
+        if output is not None:
+            trans_entry["output"] = output
+        deterministic_transitions.append(trans_entry)
 
     if not discovered_states:
         raise ValueError(f"Không tìm thấy trạng thái hoặc chuyển tiếp hợp lệ trong tệp: {dot_path}")
 
     sorted_states = sorted(discovered_states, key=_natural_sort_key)
     if initial_state is None:
-        initial_state = sorted_states[0]
+        if red_initial_state in discovered_states:
+            initial_state = red_initial_state
+        elif first_declared_node in discovered_states:
+            initial_state = first_declared_node
+        else:
+            initial_state = sorted_states[0]
+    elif initial_state not in discovered_states:
+        raise ValueError(
+            f"Trạng thái khởi tạo '{initial_state}' không tồn tại trong mô hình: {dot_path}"
+        )
 
     resolved_name = model_name.strip() if model_name and model_name.strip() else dot_path.stem
     model_dict: dict[str, Any] = {
@@ -166,9 +206,14 @@ def convert_single_file(
     input_path: Path,
     output_path: Path,
     model_name: str | None = None,
+    initial_override: str | None = None,
 ) -> tuple[dict[str, Any], int]:
     """Chuyển đổi một file .dot sang .json và ghi xuống ổ đĩa."""
-    model_dict, duplicate_count = parse_dot_file(input_path, model_name=model_name)
+    model_dict, duplicate_count = parse_dot_file(
+        input_path,
+        model_name=model_name,
+        initial_override=initial_override,
+    )
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with output_path.open("w", encoding="utf-8") as file_handle:
         json.dump(model_dict, file_handle, indent=2, ensure_ascii=False)
@@ -233,6 +278,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
         default=None,
         help="Tên mô hình ghi vào trường 'name' trong JSON (mặc định lấy theo tên file).",
     )
+    parser.add_argument(
+        "--initial",
+        type=str,
+        default=None,
+        help="Chỉ định thủ công tên trạng thái khởi tạo nếu file .dot không có __start0.",
+    )
     return parser
 
 
@@ -243,17 +294,22 @@ def main() -> None:
 
     if args.input is not None:
         output_path = args.output if args.output is not None else Path("models") / f"{args.input.stem}.json"
-        model_dict, _ = convert_single_file(args.input, output_path, model_name=args.name)
+        model_dict, _ = convert_single_file(
+            args.input,
+            output_path,
+            model_name=args.name,
+            initial_override=args.initial,
+        )
         num_states = len(model_dict["states"])
         num_transitions = len(model_dict["transitions"])
         num_pairs = count_transition_pairs(model_dict["transitions"])
         print(
-            f"Đã xuất '{output_path}' | States: {num_states}, "
+            f"Đã xuất '{output_path}' | Initial: {model_dict['initial']}, States: {num_states}, "
             f"Transitions: {num_transitions}, Transition-Pairs: {num_pairs}"
         )
     else:
-        if args.output is not None or args.name is not None:
-            parser.error("Các tham số --output và --name chỉ dùng kèm với --input.")
+        if args.output is not None or args.name is not None or args.initial is not None:
+            parser.error("Các tham số --output, --name và --initial chỉ dùng kèm với --input.")
         convert_batch(raw_dir=Path("raw_dot"), models_dir=Path("models"))
 
 

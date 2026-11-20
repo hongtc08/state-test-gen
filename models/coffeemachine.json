@@ -13,122 +13,146 @@
     {
       "from": "s0",
       "event": "WATER",
-      "to": "s4"
+      "to": "s4",
+      "output": "ok"
     },
     {
       "from": "s0",
       "event": "POD",
-      "to": "s2"
+      "to": "s2",
+      "output": "ok"
     },
     {
       "from": "s0",
       "event": "BUTTON",
-      "to": "s1"
+      "to": "s1",
+      "output": "error"
     },
     {
       "from": "s0",
       "event": "CLEAN",
-      "to": "s0"
+      "to": "s0",
+      "output": "ok"
     },
     {
       "from": "s1",
       "event": "WATER",
-      "to": "s1"
+      "to": "s1",
+      "output": "error"
     },
     {
       "from": "s1",
       "event": "POD",
-      "to": "s1"
+      "to": "s1",
+      "output": "error"
     },
     {
       "from": "s1",
       "event": "BUTTON",
-      "to": "s1"
+      "to": "s1",
+      "output": "error"
     },
     {
       "from": "s1",
       "event": "CLEAN",
-      "to": "s1"
+      "to": "s1",
+      "output": "error"
     },
     {
       "from": "s2",
       "event": "WATER",
-      "to": "s3"
+      "to": "s3",
+      "output": "ok"
     },
     {
       "from": "s2",
       "event": "POD",
-      "to": "s2"
+      "to": "s2",
+      "output": "ok"
     },
     {
       "from": "s2",
       "event": "BUTTON",
-      "to": "s1"
+      "to": "s1",
+      "output": "error"
     },
     {
       "from": "s2",
       "event": "CLEAN",
-      "to": "s0"
+      "to": "s0",
+      "output": "ok"
     },
     {
       "from": "s3",
       "event": "WATER",
-      "to": "s3"
+      "to": "s3",
+      "output": "ok"
     },
     {
       "from": "s3",
       "event": "POD",
-      "to": "s3"
+      "to": "s3",
+      "output": "ok"
     },
     {
       "from": "s3",
       "event": "BUTTON",
-      "to": "s5"
+      "to": "s5",
+      "output": "coffee!"
     },
     {
       "from": "s3",
       "event": "CLEAN",
-      "to": "s0"
+      "to": "s0",
+      "output": "ok"
     },
     {
       "from": "s4",
       "event": "WATER",
-      "to": "s4"
+      "to": "s4",
+      "output": "ok"
     },
     {
       "from": "s4",
       "event": "POD",
-      "to": "s3"
+      "to": "s3",
+      "output": "ok"
     },
     {
       "from": "s4",
       "event": "BUTTON",
-      "to": "s1"
+      "to": "s1",
+      "output": "error"
     },
     {
       "from": "s4",
       "event": "CLEAN",
-      "to": "s0"
+      "to": "s0",
+      "output": "ok"
     },
     {
       "from": "s5",
       "event": "WATER",
-      "to": "s1"
+      "to": "s1",
+      "output": "error"
     },
     {
       "from": "s5",
       "event": "POD",
-      "to": "s1"
+      "to": "s1",
+      "output": "error"
     },
     {
       "from": "s5",
       "event": "BUTTON",
-      "to": "s1"
+      "to": "s1",
+      "output": "error"
     },
     {
       "from": "s5",
       "event": "CLEAN",
-      "to": "s0"
+      "to": "s0",
+      "output": "ok"
     }
   ]
 }
