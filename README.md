@@ -31,6 +31,8 @@ state-test-gen/
 ├── paper/                  # Bản thảo bài báo, bảng thuật ngữ (glossary.md), trích dẫn (references.bib)
 └── tests/                  # Kiểm thử tự động với pytest / unittest
     ├── test_env.py         # [N1] Kiểm thử Environment & mô hình login.json
+    ├── test_qlearn.py      # [N2] Kiểm thử Q-Learning & tích hợp Q-GA
+    ├── test_algos_n3.py    # [N3] Kiểm thử Random Walk, GA & Q-GA
     └── test_smoke.py       # [N4] Smoke test SUT & Mutation
 ```
 
@@ -273,4 +275,18 @@ def run_qlearn(
   - Mặc định `return_q_data=True` (dùng trực tiếp khi `run_q_ga()` gọi Pha 1 `Q-Seeding` qua `_try_external_qlearn()`): trả về `(q_table, collected_episodes)`:
     - `q_table`: `dict[tuple[str, str], float]` ánh xạ `(state, action) -> q_value`.
     - `collected_episodes`: `list[tuple[float, int, list[str]]]` với mỗi phần tử là `(ep_reward, num_unique_transitions, actions)`.
-  - Khi `return_q_data=False` (tiện cho `src/run.py` gọi đồng nhất với `run_random_walk`, `run_ga`, `run_q_ga`): trả về `env.get_test_suite()` (`list[list[str]]`).
+  - Khi `return_q_data=False` (tiện cho `src/run.py` gọi đồng nhất với `run_random_walk`, `run_ga`, `run_q_ga`): trả về `env.get_test_suite()` (`list[list[str]]`), hoặc dùng trực tiếp wrapper `run_qlearn_suite()`.
+
+- **Ví dụ gọi `run_qlearn` & `run_qlearn_suite` trên mô hình benchmark chính thức:**
+  ```python
+  from src.env import Environment
+  from src.algos.qlearn import run_qlearn, run_qlearn_suite
+
+  # Chạy độc lập trả về test_suite (tương thích src/run.py)
+  env_ql = Environment("models/TCP_Windows8_Client.json", budget=3000)
+  suite_ql = run_qlearn_suite(env_ql, budget=3000, seed=1)
+
+  # Xuất đầy đủ (q_table, episodes) — được run_q_ga() tự động gọi qua _try_external_qlearn()
+  env_p1 = Environment("models/TCP_Windows8_Client.json", budget=600)
+  q_table, episodes = run_qlearn(env_p1, budget=600, seed=1, return_q_data=True)
+  ```
