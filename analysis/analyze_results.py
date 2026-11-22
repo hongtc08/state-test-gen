@@ -1,0 +1,1084 @@
+"""[N4] Phân tích thống kê (30 seeds, Mann-Whitney U) & Vẽ 2 biểu đồ chuẩn IEEE.
+
+Đọc trực tiếp dữ liệu từ `results/convergence.csv` và `results/summary.csv`:
+1. Xuất bảng tổng hợp `mean ± std` ra `results/stats_summary.csv`.
+2. Chạy kiểm định phi tham số Mann-Whitney U hai phía (alpha = 0.05) cho các cặp
+   đối chiếu RQ1, RQ2 và RQ3, xuất ra `results/mannwhitney_results.csv`.
+3. Vẽ 2 biểu đồ chuẩn IEEE (300 DPI, nhãn trục đầy đủ kèm đơn vị) vào `results/plots/`:
+   - `convergence_curve.png` & `convergence_curve.svg`
+   - `mutation_score_boxplot.png` & `mutation_score_boxplot.svg`
+
+Ưu tiên dùng `scipy` + `matplotlib` khi đã cài đặt; tự động fallback sang bộ tính
+và xuất đồ họa SVG + PNG (300 DPI) bằng thư viện chuẩn Python nếu thiếu gói ngoài.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import math
+import statistics
+import struct
+import sys
+import zlib
+from pathlib import Path
+from typing import Any
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+ALGO_ORDER: tuple[str, ...] = (
+    "random_walk",
+    "ga",
+    "qlearn",
+    "q_ga_seed",
+    "q_ga_mut",
+    "q_ga",
+)
+
+ALGO_LABELS: dict[str, str] = {
+    "random_walk": "Random Walk",
+    "ga": "Pure GA",
+    "qlearn": "Q-Learning",
+    "q_ga_seed": "Q-GA-Seed",
+    "q_ga_mut": "Q-GA-Mut",
+    "q_ga": "Q-GA",
+}
+
+ALGO_COLORS: dict[str, tuple[int, int, int]] = {
+    "random_walk": (120, 120, 120),
+    "ga": (31, 119, 180),
+    "qlearn": (255, 127, 14),
+    "q_ga_seed": (44, 160, 44),
+    "q_ga_mut": (148, 103, 189),
+    "q_ga": (214, 39, 40),
+}
+
+SUMMARY_METRICS: tuple[str, ...] = (
+    "final_state_cov",
+    "final_trans_cov",
+    "final_pair_cov",
+    "steps_to_max_cov",
+    "suite_size",
+    "mutation_score",
+    "runtime_sec",
+)
+
+STAT_TEST_METRICS: tuple[str, ...] = (
+    "final_trans_cov",
+    "final_pair_cov",
+    "steps_to_max_cov",
+    "suite_size",
+    "mutation_score",
+)
+
+STAT_COMPARISON_PAIRS: tuple[tuple[str, str], ...] = (
+    ("q_ga", "random_walk"),
+    ("q_ga", "ga"),
+    ("q_ga", "qlearn"),
+    ("q_ga", "q_ga_seed"),
+    ("q_ga", "q_ga_mut"),
+    ("q_ga_seed", "ga"),
+    ("q_ga_mut", "ga"),
+)
+
+# Font bitmap 5x7 tối giản cho fallback PNG chuẩn 300 DPI (chữ cái, số và ký hiệu phổ biến)
+_FONT_5X7: dict[str, tuple[int, ...]] = {
+    " ": (0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00),
+    "!": (0x04, 0x04, 0x04, 0x04, 0x00, 0x04, 0x00),
+    "%": (0x18, 0x19, 0x02, 0x04, 0x08, 0x13, 0x03),
+    "(": (0x02, 0x04, 0x08, 0x08, 0x08, 0x04, 0x02),
+    ")": (0x08, 0x04, 0x02, 0x02, 0x02, 0x04, 0x08),
+    "+": (0x00, 0x04, 0x04, 0x1F, 0x04, 0x04, 0x00),
+    ",": (0x00, 0x00, 0x00, 0x00, 0x04, 0x04, 0x08),
+    "-": (0x00, 0x00, 0x00, 0x1F, 0x00, 0x00, 0x00),
+    ".": (0x00, 0x00, 0x00, 0x00, 0x00, 0x06, 0x06),
+    "/": (0x01, 0x02, 0x02, 0x04, 0x08, 0x08, 0x10),
+    ":": (0x00, 0x06, 0x06, 0x00, 0x06, 0x06, 0x00),
+    "_": (0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x1F),
+    "0": (0x0E, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0E),
+    "1": (0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E),
+    "2": (0x0E, 0x11, 0x01, 0x06, 0x08, 0x10, 0x1F),
+    "3": (0x1F, 0x02, 0x04, 0x06, 0x01, 0x11, 0x0E),
+    "4": (0x02, 0x06, 0x0A, 0x12, 0x1F, 0x02, 0x02),
+    "5": (0x1F, 0x10, 0x1E, 0x01, 0x01, 0x11, 0x0E),
+    "6": (0x06, 0x08, 0x10, 0x1E, 0x11, 0x11, 0x0E),
+    "7": (0x1F, 0x01, 0x02, 0x04, 0x08, 0x08, 0x08),
+    "8": (0x0E, 0x11, 0x11, 0x0E, 0x11, 0x11, 0x0E),
+    "9": (0x0E, 0x11, 0x11, 0x0F, 0x01, 0x02, 0x0C),
+    "A": (0x0E, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11),
+    "B": (0x1E, 0x11, 0x11, 0x1E, 0x11, 0x11, 0x1E),
+    "C": (0x0E, 0x11, 0x10, 0x10, 0x10, 0x11, 0x0E),
+    "D": (0x1E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x1E),
+    "E": (0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x1F),
+    "F": (0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x10),
+    "G": (0x0E, 0x11, 0x10, 0x17, 0x11, 0x11, 0x0F),
+    "H": (0x11, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11),
+    "I": (0x0E, 0x04, 0x04, 0x04, 0x04, 0x04, 0x0E),
+    "J": (0x07, 0x02, 0x02, 0x02, 0x12, 0x12, 0x0C),
+    "K": (0x11, 0x12, 0x14, 0x18, 0x14, 0x12, 0x11),
+    "L": (0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x1F),
+    "M": (0x11, 0x1B, 0x15, 0x15, 0x11, 0x11, 0x11),
+    "N": (0x11, 0x19, 0x15, 0x13, 0x11, 0x11, 0x11),
+    "O": (0x0E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E),
+    "P": (0x1E, 0x11, 0x11, 0x1E, 0x10, 0x10, 0x10),
+    "Q": (0x0E, 0x11, 0x11, 0x11, 0x15, 0x12, 0x0D),
+    "R": (0x1E, 0x11, 0x11, 0x1E, 0x14, 0x12, 0x11),
+    "S": (0x0F, 0x10, 0x10, 0x0E, 0x01, 0x01, 0x1E),
+    "T": (0x1F, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04),
+    "U": (0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E),
+    "V": (0x11, 0x11, 0x11, 0x11, 0x11, 0x0A, 0x04),
+    "W": (0x11, 0x11, 0x11, 0x15, 0x15, 0x1B, 0x11),
+    "X": (0x11, 0x11, 0x0A, 0x04, 0x0A, 0x11, 0x11),
+    "Y": (0x11, 0x11, 0x0A, 0x04, 0x04, 0x04, 0x04),
+    "Z": (0x1F, 0x01, 0x02, 0x04, 0x08, 0x10, 0x1F),
+    "a": (0x00, 0x00, 0x0E, 0x01, 0x0F, 0x11, 0x0F),
+    "b": (0x10, 0x10, 0x16, 0x19, 0x11, 0x11, 0x1E),
+    "c": (0x00, 0x00, 0x0E, 0x10, 0x10, 0x11, 0x0E),
+    "d": (0x01, 0x01, 0x0D, 0x13, 0x11, 0x11, 0x0F),
+    "e": (0x00, 0x00, 0x0E, 0x11, 0x1F, 0x10, 0x0E),
+    "f": (0x06, 0x09, 0x08, 0x1C, 0x08, 0x08, 0x08),
+    "g": (0x00, 0x00, 0x0F, 0x11, 0x0F, 0x01, 0x0E),
+    "h": (0x10, 0x10, 0x16, 0x19, 0x11, 0x11, 0x11),
+    "i": (0x04, 0x00, 0x0C, 0x04, 0x04, 0x04, 0x0E),
+    "j": (0x02, 0x00, 0x06, 0x02, 0x02, 0x12, 0x0C),
+    "k": (0x10, 0x10, 0x12, 0x14, 0x18, 0x14, 0x12),
+    "l": (0x0C, 0x04, 0x04, 0x04, 0x04, 0x04, 0x0E),
+    "m": (0x00, 0x00, 0x1A, 0x15, 0x15, 0x11, 0x11),
+    "n": (0x00, 0x00, 0x16, 0x19, 0x11, 0x11, 0x11),
+    "o": (0x00, 0x00, 0x0E, 0x11, 0x11, 0x11, 0x0E),
+    "p": (0x00, 0x00, 0x1E, 0x11, 0x1E, 0x10, 0x10),
+    "q": (0x00, 0x00, 0x0F, 0x11, 0x0F, 0x01, 0x01),
+    "r": (0x00, 0x00, 0x16, 0x19, 0x10, 0x10, 0x10),
+    "s": (0x00, 0x00, 0x0F, 0x10, 0x0E, 0x01, 0x1E),
+    "t": (0x08, 0x08, 0x1C, 0x08, 0x08, 0x09, 0x06),
+    "u": (0x00, 0x00, 0x11, 0x11, 0x11, 0x13, 0x0D),
+    "v": (0x00, 0x00, 0x11, 0x11, 0x11, 0x0A, 0x04),
+    "w": (0x00, 0x00, 0x11, 0x11, 0x15, 0x15, 0x0A),
+    "x": (0x00, 0x00, 0x11, 0x0A, 0x04, 0x0A, 0x11),
+    "y": (0x00, 0x00, 0x11, 0x11, 0x0F, 0x01, 0x0E),
+    "z": (0x00, 0x00, 0x1F, 0x02, 0x04, 0x08, 0x1F),
+}
+
+
+def _mean_std(values: list[float]) -> tuple[float, float]:
+    if not values:
+        return 0.0, 0.0
+    mean_v = statistics.mean(values)
+    std_v = statistics.stdev(values) if len(values) > 1 else 0.0
+    return float(mean_v), float(std_v)
+
+
+def _quantile(sorted_vals: list[float], q: float) -> float:
+    if not sorted_vals:
+        return 0.0
+    if len(sorted_vals) == 1:
+        return sorted_vals[0]
+    pos = q * (len(sorted_vals) - 1)
+    lo = int(math.floor(pos))
+    hi = int(math.ceil(pos))
+    frac = pos - lo
+    return sorted_vals[lo] * (1.0 - frac) + sorted_vals[hi] * frac
+
+
+def mannwhitney_u_test(x: list[float], y: list[float]) -> tuple[float, float]:
+    """Kiểm định Mann-Whitney U hai phía (ưu tiên `scipy.stats.mannwhitneyu`)."""
+    if not x or not y:
+        return 0.0, 1.0
+    try:
+        from scipy.stats import mannwhitneyu  # type: ignore[import-not-found]
+
+        res = mannwhitneyu(x, y, alternative="two-sided")
+        return float(res.statistic), float(res.pvalue)
+    except ImportError:
+        pass
+
+    n1, n2 = len(x), len(y)
+    combined = [(val, 0) for val in x] + [(val, 1) for val in y]
+    combined.sort(key=lambda pair: pair[0])
+
+    ranks_x = 0.0
+    tie_correction = 0.0
+    i = 0
+    total_n = n1 + n2
+    while i < total_n:
+        j = i + 1
+        while j < total_n and combined[j][0] == combined[i][0]:
+            j += 1
+        tie_size = j - i
+        avg_rank = (i + 1 + j) / 2.0
+        for k in range(i, j):
+            if combined[k][1] == 0:
+                ranks_x += avg_rank
+        if tie_size > 1:
+            tie_correction += tie_size**3 - tie_size
+        i = j
+
+    u1 = ranks_x - n1 * (n1 + 1) / 2.0
+    mean_u = n1 * n2 / 2.0
+    denom = total_n * (total_n - 1)
+    var_term = (total_n + 1) - (tie_correction / denom if denom > 0 else 0.0)
+    sd_u = math.sqrt(max(0.0, (n1 * n2 / 12.0) * var_term))
+    if sd_u == 0.0:
+        return float(u1), 1.0
+    z = max(0.0, abs(u1 - mean_u) - 0.5) / sd_u
+    p_value = math.erfc(z / math.sqrt(2.0))
+    return float(u1), float(p_value)
+
+
+def _read_csv_dicts(path: Path) -> list[dict[str, str]]:
+    if not path.is_file():
+        raise FileNotFoundError(f"Không tìm thấy file CSV đầu vào: {path}")
+    with path.open("r", encoding="utf-8", newline="") as handle:
+        return list(csv.DictReader(handle))
+
+
+def _ordered_algos(algos: set[str] | list[str]) -> list[str]:
+    present = set(algos)
+    ordered = [a for a in ALGO_ORDER if a in present]
+    extras = sorted(present - set(ordered))
+    return ordered + extras
+
+
+def compute_summary_stats(summary_rows: list[dict[str, str]]) -> list[dict[str, Any]]:
+    """Tổng hợp `mean` và `std` qua các seeds cho từng `(system, algo)`."""
+    grouped: dict[tuple[str, str], list[dict[str, str]]] = {}
+    systems_order: list[str] = []
+    for row in summary_rows:
+        sys_name = row["system"]
+        algo = row["algo"]
+        if sys_name not in systems_order:
+            systems_order.append(sys_name)
+        grouped.setdefault((sys_name, algo), []).append(row)
+
+    stats_rows: list[dict[str, Any]] = []
+    for sys_name in systems_order:
+        sys_algos = _ordered_algos([a for (s, a) in grouped if s == sys_name])
+        for algo in sys_algos:
+            rows = grouped[(sys_name, algo)]
+            rec: dict[str, Any] = {
+                "system": sys_name,
+                "algo": algo,
+                "n_seeds": len(rows),
+            }
+            for metric in SUMMARY_METRICS:
+                vals = [float(r[metric]) for r in rows]
+                mean_v, std_v = _mean_std(vals)
+                rec[f"{metric}_mean"] = round(mean_v, 4 if metric == "runtime_sec" else 2)
+                rec[f"{metric}_std"] = round(std_v, 4 if metric == "runtime_sec" else 2)
+            stats_rows.append(rec)
+
+    return stats_rows
+
+
+def compute_mannwhitney_table(
+    summary_rows: list[dict[str, str]],
+    alpha: float = 0.05,
+) -> list[dict[str, Any]]:
+    """Tính bảng kiểm định Mann-Whitney U cho tất cả cặp đối chiếu RQ1–RQ3."""
+    by_sys_algo: dict[tuple[str, str], list[dict[str, str]]] = {}
+    systems_order: list[str] = []
+    for row in summary_rows:
+        sys_name = row["system"]
+        if sys_name not in systems_order:
+            systems_order.append(sys_name)
+        by_sys_algo.setdefault((sys_name, row["algo"]), []).append(row)
+
+    results: list[dict[str, Any]] = []
+    for sys_name in systems_order:
+        for algo_a, algo_b in STAT_COMPARISON_PAIRS:
+            rows_a = by_sys_algo.get((sys_name, algo_a))
+            rows_b = by_sys_algo.get((sys_name, algo_b))
+            if not rows_a or not rows_b:
+                continue
+
+            for metric in STAT_TEST_METRICS:
+                vals_a = [float(r[metric]) for r in rows_a]
+                vals_b = [float(r[metric]) for r in rows_b]
+                mean_a, std_a = _mean_std(vals_a)
+                mean_b, std_b = _mean_std(vals_b)
+                u_stat, p_val = mannwhitney_u_test(vals_a, vals_b)
+                sig = p_val < alpha
+                if not sig:
+                    winner = "tie"
+                elif metric == "steps_to_max_cov":
+                    winner = algo_a if mean_a < mean_b else algo_b
+                else:
+                    winner = algo_a if mean_a > mean_b else algo_b
+
+                results.append(
+                    {
+                        "system": sys_name,
+                        "algo_a": algo_a,
+                        "algo_b": algo_b,
+                        "metric": metric,
+                        "n_a": len(vals_a),
+                        "n_b": len(vals_b),
+                        "mean_a": round(mean_a, 2),
+                        "std_a": round(std_a, 2),
+                        "mean_b": round(mean_b, 2),
+                        "std_b": round(std_b, 2),
+                        "diff_mean": round(mean_a - mean_b, 2),
+                        "u_stat": round(u_stat, 2),
+                        "p_value": round(p_val, 6),
+                        "significant": str(sig),
+                        "winner": winner,
+                    }
+                )
+    return results
+
+
+def _write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if not rows:
+        path.write_text("", encoding="utf-8")
+        return
+    headers = list(rows[0].keys())
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=headers)
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def _aggregate_convergence(
+    conv_rows: list[dict[str, str]],
+) -> tuple[list[str], dict[tuple[str, str], list[tuple[int, float, float, float, float]]]]:
+    """Tổng hợp đường trung bình và độ lệch chuẩn theo `(system, algo, step)`."""
+    systems_order: list[str] = []
+    bucket: dict[tuple[str, str, int], list[tuple[float, float]]] = {}
+    for row in conv_rows:
+        sys_name = row["system"]
+        if sys_name not in systems_order:
+            systems_order.append(sys_name)
+        key = (sys_name, row["algo"], int(row["step"]))
+        bucket.setdefault(key, []).append(
+            (float(row["transition_coverage"]), float(row["transition_pair_coverage"]))
+        )
+
+    series: dict[tuple[str, str], list[tuple[int, float, float, float, float]]] = {}
+    for (sys_name, algo, step), pairs in sorted(bucket.items()):
+        t_vals = [p[0] for p in pairs]
+        p_vals = [p[1] for p in pairs]
+        t_mean, t_std = _mean_std(t_vals)
+        p_mean, p_std = _mean_std(p_vals)
+        series.setdefault((sys_name, algo), []).append(
+            (step, t_mean, t_std, p_mean, p_std)
+        )
+    return systems_order, series
+
+
+# ---------------------------------------------------------------------------
+# Bộ vẽ fallback thuần Python (SVG vector + PNG raster 300 DPI không cần thư viện ngoài)
+# ---------------------------------------------------------------------------
+class _RasterCanvas:
+    """Canvas RGB đơn giản hỗ trợ xuất PNG kèm chunk pHYs chuẩn 300 DPI."""
+
+    def __init__(self, width: int, height: int) -> None:
+        self.width = width
+        self.height = height
+        self.buf = bytearray([255] * (width * height * 3))
+
+    def _blend_pixel(self, x: int, y: int, color: tuple[int, int, int], alpha: float = 1.0) -> None:
+        if not (0 <= x < self.width and 0 <= y < self.height):
+            return
+        idx = (y * self.width + x) * 3
+        if alpha >= 0.999:
+            self.buf[idx] = color[0]
+            self.buf[idx + 1] = color[1]
+            self.buf[idx + 2] = color[2]
+        else:
+            inv = 1.0 - alpha
+            self.buf[idx] = int(self.buf[idx] * inv + color[0] * alpha)
+            self.buf[idx + 1] = int(self.buf[idx + 1] * inv + color[1] * alpha)
+            self.buf[idx + 2] = int(self.buf[idx + 2] * inv + color[2] * alpha)
+
+    def fill_rect(
+        self,
+        x0: int,
+        y0: int,
+        x1: int,
+        y1: int,
+        color: tuple[int, int, int],
+        alpha: float = 1.0,
+    ) -> None:
+        xa, xb = max(0, min(x0, x1)), min(self.width - 1, max(x0, x1))
+        ya, yb = max(0, min(y0, y1)), min(self.height - 1, max(y0, y1))
+        for y in range(ya, yb + 1):
+            for x in range(xa, xb + 1):
+                self._blend_pixel(x, y, color, alpha)
+
+    def draw_rect(
+        self,
+        x0: int,
+        y0: int,
+        x1: int,
+        y1: int,
+        color: tuple[int, int, int],
+        thickness: int = 1,
+    ) -> None:
+        self.draw_line(x0, y0, x1, y0, color, thickness)
+        self.draw_line(x1, y0, x1, y1, color, thickness)
+        self.draw_line(x1, y1, x0, y1, color, thickness)
+        self.draw_line(x0, y1, x0, y0, color, thickness)
+
+    def draw_line(
+        self,
+        x0: float,
+        y0: float,
+        x1: float,
+        y1: float,
+        color: tuple[int, int, int],
+        thickness: int = 1,
+    ) -> None:
+        ix0, iy0, ix1, iy1 = round(x0), round(y0), round(x1), round(y1)
+        dx = abs(ix1 - ix0)
+        dy = abs(iy1 - iy0)
+        sx = 1 if ix0 < ix1 else -1
+        sy = 1 if iy0 < iy1 else -1
+        err = dx - dy
+        r = max(0, thickness // 2)
+        while True:
+            for oy in range(-r, r + 1):
+                for ox in range(-r, r + 1):
+                    self._blend_pixel(ix0 + ox, iy0 + oy, color)
+            if ix0 == ix1 and iy0 == iy1:
+                break
+            e2 = 2 * err
+            if e2 > -dy:
+                err -= dy
+                ix0 += sx
+            if e2 < dx:
+                err += dx
+                iy0 += sy
+
+    def fill_band(
+        self,
+        xs: list[float],
+        y_tops: list[float],
+        y_bots: list[float],
+        color: tuple[int, int, int],
+        alpha: float = 0.16,
+    ) -> None:
+        if len(xs) < 2:
+            return
+        for i in range(len(xs) - 1):
+            x_start = max(0, min(round(xs[i]), round(xs[i + 1])))
+            x_end = min(self.width - 1, max(round(xs[i]), round(xs[i + 1])))
+            span = max(1, x_end - x_start)
+            for x in range(x_start, x_end + 1):
+                t = (x - x_start) / span
+                yt = y_tops[i] * (1.0 - t) + y_tops[i + 1] * t
+                yb = y_bots[i] * (1.0 - t) + y_bots[i + 1] * t
+                ya, yb_i = max(0, round(min(yt, yb))), min(self.height - 1, round(max(yt, yb)))
+                for y in range(ya, yb_i + 1):
+                    self._blend_pixel(x, y, color, alpha)
+
+    def draw_text(
+        self,
+        x: float,
+        y: float,
+        text: str,
+        color: tuple[int, int, int] = (20, 20, 20),
+        scale: int = 2,
+        anchor: str = "tl",
+        vertical: bool = False,
+    ) -> None:
+        char_w = 6 * scale
+        char_h = 7 * scale
+        total_w = max(0, len(text) * char_w - scale)
+        if vertical:
+            # Vẽ chữ xoay 90 độ ngược chiều kim đồng hồ quanh tâm (x, y)
+            ox = round(x - char_h / 2)
+            oy = round(y + total_w / 2)
+            for idx, ch in enumerate(text):
+                glyph = _FONT_5X7.get(ch, _FONT_5X7.get(ch.upper(), _FONT_5X7[" "]))
+                base_y = oy - idx * char_w
+                for row_i, bits in enumerate(glyph):
+                    for col_i in range(5):
+                        if (bits >> (4 - col_i)) & 1:
+                            px = ox + row_i * scale
+                            py = base_y - col_i * scale
+                            self.fill_rect(px, py, px + scale - 1, py + scale - 1, color)
+            return
+
+        if anchor == "tc":
+            ox = round(x - total_w / 2)
+            oy = round(y)
+        elif anchor == "tr":
+            ox = round(x - total_w)
+            oy = round(y)
+        elif anchor == "mr":
+            ox = round(x - total_w)
+            oy = round(y - char_h / 2)
+        elif anchor == "ml":
+            ox = round(x)
+            oy = round(y - char_h / 2)
+        else:
+            ox = round(x)
+            oy = round(y)
+
+        for idx, ch in enumerate(text):
+            glyph = _FONT_5X7.get(ch, _FONT_5X7.get(ch.upper(), _FONT_5X7[" "]))
+            bx = ox + idx * char_w
+            for row_i, bits in enumerate(glyph):
+                for col_i in range(5):
+                    if (bits >> (4 - col_i)) & 1:
+                        px = bx + col_i * scale
+                        py = oy + row_i * scale
+                        self.fill_rect(px, py, px + scale - 1, py + scale - 1, color)
+
+    def save_png(self, path: Path, dpi: int = 300) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        stride = self.width * 3
+        raw = bytearray((stride + 1) * self.height)
+        for y in range(self.height):
+            dst = y * (stride + 1)
+            src = y * stride
+            raw[dst] = 0  # Filter type None
+            raw[dst + 1 : dst + 1 + stride] = self.buf[src : src + stride]
+
+        def chunk(tag: bytes, data: bytes) -> bytes:
+            body = tag + data
+            return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body) & 0xFFFFFFFF)
+
+        ppm = round(dpi / 0.0254)
+        ihdr = struct.pack(">IIBBBBB", self.width, self.height, 8, 2, 0, 0, 0)
+        phys = struct.pack(">IIB", ppm, ppm, 1)
+        idat = zlib.compress(bytes(raw), level=6)
+        png_bytes = (
+            b"\x89PNG\r\n\x1a\n"
+            + chunk(b"IHDR", ihdr)
+            + chunk(b"pHYs", phys)
+            + chunk(b"IDAT", idat)
+            + chunk(b"IEND", b"")
+        )
+        path.write_bytes(png_bytes)
+
+
+def _xml_escape(text: str) -> str:
+    return (
+        text.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+    )
+
+
+def _render_convergence_fallback(
+    systems: list[str],
+    series: dict[tuple[str, str], list[tuple[int, float, float, float, float]]],
+    png_path: Path,
+    svg_path: Path,
+) -> None:
+    n_cols = max(1, len(systems))
+    panel_w = 560
+    panel_h = 340
+    margin_l, margin_r, margin_t, margin_b = 110, 40, 85, 95
+    gap_x, gap_y = 65, 65
+    width = margin_l + n_cols * panel_w + (n_cols - 1) * gap_x + margin_r
+    height = margin_t + 2 * panel_h + gap_y + margin_b
+
+    canvas = _RasterCanvas(width, height)
+    svg: list[str] = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+        f'viewBox="0 0 {width} {height}" style="background:#ffffff;'
+        f'font-family:Times New Roman,serif;">'
+    ]
+
+    all_algos = _ordered_algos([a for (_, a) in series])
+    row_specs = [
+        ("Transition Coverage (%)", 1, 2),
+        ("Transition-Pair Coverage (%)", 3, 4),
+    ]
+
+    # Tính trước tọa độ legend có tự động xuống dòng để không bị tràn lề phải khi ít cột
+    legend_entries: list[tuple[int, int, str, tuple[int, int, int], str]] = []
+    leg_x = margin_l
+    leg_y = 24
+    max_leg_x = width - margin_r
+    for algo in all_algos:
+        col = ALGO_COLORS.get(algo, (50, 50, 50))
+        hex_c = f"#{col[0]:02x}{col[1]:02x}{col[2]:02x}"
+        label = ALGO_LABELS.get(algo, algo)
+        item_w = 36 + len(label) * 12 + 22
+        if leg_x > margin_l and leg_x + item_w > max_leg_x:
+            leg_x = margin_l
+            leg_y += 28
+        legend_entries.append((leg_x, leg_y, label, col, hex_c))
+        leg_x += item_w
+
+    if legend_entries:
+        margin_t = max(margin_t, legend_entries[-1][1] + 55)
+        height = margin_t + 2 * panel_h + gap_y + margin_b
+        canvas = _RasterCanvas(width, height)
+        svg[0] = (
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+            f'viewBox="0 0 {width} {height}" style="background:#ffffff;'
+            f'font-family:Times New Roman,serif;">'
+        )
+
+    for lx, ly, label, col, hex_c in legend_entries:
+        canvas.draw_line(lx, ly, lx + 28, ly, col, thickness=3)
+        canvas.draw_text(lx + 36, ly, label, color=(25, 25, 25), scale=2, anchor="ml")
+        svg.append(
+            f'<line x1="{lx}" y1="{ly}" x2="{lx + 28}" y2="{ly}" '
+            f'stroke="{hex_c}" stroke-width="2.5"/>'
+        )
+        svg.append(
+            f'<text x="{lx + 35}" y="{ly + 5}" font-size="14" fill="#191919">'
+            f"{_xml_escape(label)}</text>"
+        )
+
+    for col_idx, sys_name in enumerate(systems):
+        px = margin_l + col_idx * (panel_w + gap_x)
+        max_step = max(
+            (pt[0] for (s, _), pts in series.items() if s == sys_name for pt in pts),
+            default=3000,
+        )
+        max_step = max(1, max_step)
+
+        for row_idx, (y_label, mean_i, std_i) in enumerate(row_specs):
+            py = margin_t + row_idx * (panel_h + gap_y)
+            if row_idx == 0:
+                canvas.draw_text(px + panel_w / 2, py - 24, sys_name, scale=2, anchor="tc")
+                svg.append(
+                    f'<text x="{px + panel_w / 2}" y="{py - 12}" text-anchor="middle" '
+                    f'font-size="16" font-weight="bold">{_xml_escape(sys_name)}</text>'
+                )
+
+            # Lưới ngang 0..100%
+            for pct in (0, 25, 50, 75, 100):
+                gy = py + panel_h - (pct / 100.0) * panel_h
+                canvas.draw_line(px, gy, px + panel_w, gy, (228, 228, 228), 1)
+                svg.append(
+                    f'<line x1="{px}" y1="{gy:.1f}" x2="{px + panel_w}" y2="{gy:.1f}" '
+                    f'stroke="#e4e4e4" stroke-width="1"/>'
+                )
+                if col_idx == 0:
+                    canvas.draw_text(px - 10, gy, f"{pct}", color=(40, 40, 40), scale=2, anchor="mr")
+                    svg.append(
+                        f'<text x="{px - 8}" y="{gy + 5:.1f}" text-anchor="end" '
+                        f'font-size="13">{pct}</text>'
+                    )
+
+            # Lưới dọc 5 mốc bước
+            for k in range(5):
+                step_v = round(max_step * k / 4)
+                gx = px + (step_v / max_step) * panel_w
+                canvas.draw_line(gx, py, gx, py + panel_h, (235, 235, 235), 1)
+                svg.append(
+                    f'<line x1="{gx:.1f}" y1="{py}" x2="{gx:.1f}" y2="{py + panel_h}" '
+                    f'stroke="#ebebeb" stroke-width="1"/>'
+                )
+                if row_idx == 1:
+                    canvas.draw_text(gx, py + panel_h + 10, str(step_v), scale=2, anchor="tc")
+                    svg.append(
+                        f'<text x="{gx:.1f}" y="{py + panel_h + 20}" text-anchor="middle" '
+                        f'font-size="13">{step_v}</text>'
+                    )
+
+            if col_idx == 0:
+                canvas.draw_text(px - 68, py + panel_h / 2, y_label, scale=2, vertical=True)
+                svg.append(
+                    f'<text x="{px - 52}" y="{py + panel_h / 2}" text-anchor="middle" '
+                    f'font-size="14" transform="rotate(-90 {px - 52} {py + panel_h / 2})">'
+                    f"{_xml_escape(y_label)}</text>"
+                )
+            if row_idx == 1:
+                canvas.draw_text(px + panel_w / 2, py + panel_h + 38, "Step Budget (steps)", scale=2, anchor="tc")
+                svg.append(
+                    f'<text x="{px + panel_w / 2}" y="{py + panel_h + 44}" text-anchor="middle" '
+                    f'font-size="14">Step Budget (steps)</text>'
+                )
+
+            # Vẽ dải +/- std và đường trung bình từng thuật toán
+            for algo in all_algos:
+                pts = series.get((sys_name, algo))
+                if not pts:
+                    continue
+                col = ALGO_COLORS.get(algo, (40, 40, 40))
+                hex_c = f"#{col[0]:02x}{col[1]:02x}{col[2]:02x}"
+                xs = [px + (pt[0] / max_step) * panel_w for pt in pts]
+                ys = [py + panel_h - (max(0.0, min(100.0, pt[mean_i])) / 100.0) * panel_h for pt in pts]
+                y_hi = [
+                    py + panel_h - (max(0.0, min(100.0, pt[mean_i] + pt[std_i])) / 100.0) * panel_h
+                    for pt in pts
+                ]
+                y_lo = [
+                    py + panel_h - (max(0.0, min(100.0, pt[mean_i] - pt[std_i])) / 100.0) * panel_h
+                    for pt in pts
+                ]
+                canvas.fill_band(xs, y_hi, y_lo, col, alpha=0.14)
+                poly_pts = " ".join(f"{x:.1f},{y:.1f}" for x, y in zip(xs, y_hi)) + " " + " ".join(
+                    f"{x:.1f},{y:.1f}" for x, y in zip(reversed(xs), reversed(y_lo))
+                )
+                svg.append(f'<polygon points="{poly_pts}" fill="{hex_c}" fill-opacity="0.15"/>')
+
+                for i in range(len(xs) - 1):
+                    canvas.draw_line(xs[i], ys[i], xs[i + 1], ys[i + 1], col, thickness=3)
+                line_pts = " ".join(f"{x:.1f},{y:.1f}" for x, y in zip(xs, ys))
+                svg.append(
+                    f'<polyline points="{line_pts}" fill="none" stroke="{hex_c}" stroke-width="2.2"/>'
+                )
+
+            canvas.draw_rect(px, py, px + panel_w, py + panel_h, (40, 40, 40), thickness=2)
+            svg.append(
+                f'<rect x="{px}" y="{py}" width="{panel_w}" height="{panel_h}" '
+                f'fill="none" stroke="#282828" stroke-width="1.5"/>'
+            )
+
+    svg.append("</svg>")
+    svg_path.parent.mkdir(parents=True, exist_ok=True)
+    svg_path.write_text("\n".join(svg), encoding="utf-8")
+    canvas.save_png(png_path, dpi=300)
+
+
+def _render_boxplot_fallback(
+    systems: list[str],
+    summary_rows: list[dict[str, str]],
+    png_path: Path,
+    svg_path: Path,
+) -> None:
+    grouped: dict[tuple[str, str], list[float]] = {}
+    algos_set: set[str] = set()
+    for row in summary_rows:
+        algos_set.add(row["algo"])
+        grouped.setdefault((row["system"], row["algo"]), []).append(float(row["mutation_score"]))
+
+    algos = _ordered_algos(algos_set)
+    n_cols = max(1, len(systems))
+    panel_w = max(560, 110 * max(1, len(algos)) + 80)
+    panel_h = 440
+    margin_l, margin_r, margin_t, margin_b = 110, 40, 75, 115
+    gap_x = 65
+    width = margin_l + n_cols * panel_w + (n_cols - 1) * gap_x + margin_r
+    height = margin_t + panel_h + margin_b
+
+    canvas = _RasterCanvas(width, height)
+    svg: list[str] = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+        f'viewBox="0 0 {width} {height}" style="background:#ffffff;'
+        f'font-family:Times New Roman,serif;">'
+    ]
+
+    for col_idx, sys_name in enumerate(systems):
+        px = margin_l + col_idx * (panel_w + gap_x)
+        py = margin_t
+        canvas.draw_text(px + panel_w / 2, py - 26, sys_name, scale=2, anchor="tc")
+        svg.append(
+            f'<text x="{px + panel_w / 2}" y="{py - 14}" text-anchor="middle" '
+            f'font-size="16" font-weight="bold">{_xml_escape(sys_name)}</text>'
+        )
+
+        for pct in (0, 20, 40, 60, 80, 100):
+            gy = py + panel_h - (pct / 100.0) * panel_h
+            canvas.draw_line(px, gy, px + panel_w, gy, (228, 228, 228), 1)
+            svg.append(
+                f'<line x1="{px}" y1="{gy:.1f}" x2="{px + panel_w}" y2="{gy:.1f}" '
+                f'stroke="#e4e4e4" stroke-width="1"/>'
+            )
+            if col_idx == 0:
+                canvas.draw_text(px - 10, gy, f"{pct}", color=(40, 40, 40), scale=2, anchor="mr")
+                svg.append(
+                    f'<text x="{px - 8}" y="{gy + 5:.1f}" text-anchor="end" '
+                    f'font-size="13">{pct}</text>'
+                )
+
+        if col_idx == 0:
+            canvas.draw_text(px - 68, py + panel_h / 2, "Mutation Score (%)", scale=2, vertical=True)
+            svg.append(
+                f'<text x="{px - 52}" y="{py + panel_h / 2}" text-anchor="middle" '
+                f'font-size="14" transform="rotate(-90 {px - 52} {py + panel_h / 2})">'
+                f"Mutation Score (%)</text>"
+            )
+
+        slot_w = panel_w / max(1, len(algos))
+        box_half = min(28.0, slot_w * 0.28)
+        for a_idx, algo in enumerate(algos):
+            cx = px + (a_idx + 0.5) * slot_w
+            label = ALGO_LABELS.get(algo, algo)
+            canvas.draw_text(cx, py + panel_h + 14, label, scale=2, anchor="tc")
+            svg.append(
+                f'<text x="{cx:.1f}" y="{py + panel_h + 24}" text-anchor="middle" '
+                f'font-size="13">{_xml_escape(label)}</text>'
+            )
+
+            vals = sorted(grouped.get((sys_name, algo), []))
+            if not vals:
+                continue
+            q1 = _quantile(vals, 0.25)
+            med = _quantile(vals, 0.50)
+            q3 = _quantile(vals, 0.75)
+            iqr = q3 - q1
+            lo_w = min([v for v in vals if v >= q1 - 1.5 * iqr], default=vals[0])
+            hi_w = max([v for v in vals if v <= q3 + 1.5 * iqr], default=vals[-1])
+
+            y_q1 = py + panel_h - (q1 / 100.0) * panel_h
+            y_med = py + panel_h - (med / 100.0) * panel_h
+            y_q3 = py + panel_h - (q3 / 100.0) * panel_h
+            y_lo = py + panel_h - (lo_w / 100.0) * panel_h
+            y_hi = py + panel_h - (hi_w / 100.0) * panel_h
+
+            col = ALGO_COLORS.get(algo, (40, 40, 40))
+            hex_c = f"#{col[0]:02x}{col[1]:02x}{col[2]:02x}"
+
+            # Whiskers
+            canvas.draw_line(cx, y_hi, cx, y_q3, (40, 40, 40), 2)
+            canvas.draw_line(cx, y_q1, cx, y_lo, (40, 40, 40), 2)
+            canvas.draw_line(cx - box_half * 0.5, y_hi, cx + box_half * 0.5, y_hi, (40, 40, 40), 2)
+            canvas.draw_line(cx - box_half * 0.5, y_lo, cx + box_half * 0.5, y_lo, (40, 40, 40), 2)
+            svg.append(
+                f'<line x1="{cx:.1f}" y1="{y_hi:.1f}" x2="{cx:.1f}" y2="{y_q3:.1f}" stroke="#282828" stroke-width="1.5"/>'
+            )
+            svg.append(
+                f'<line x1="{cx:.1f}" y1="{y_q1:.1f}" x2="{cx:.1f}" y2="{y_lo:.1f}" stroke="#282828" stroke-width="1.5"/>'
+            )
+            svg.append(
+                f'<line x1="{cx - box_half * 0.5:.1f}" y1="{y_hi:.1f}" x2="{cx + box_half * 0.5:.1f}" y2="{y_hi:.1f}" stroke="#282828" stroke-width="1.5"/>'
+            )
+            svg.append(
+                f'<line x1="{cx - box_half * 0.5:.1f}" y1="{y_lo:.1f}" x2="{cx + box_half * 0.5:.1f}" y2="{y_lo:.1f}" stroke="#282828" stroke-width="1.5"/>'
+            )
+
+            # Box (Q1..Q3) & Median
+            canvas.fill_rect(
+                round(cx - box_half),
+                round(y_q3),
+                round(cx + box_half),
+                round(y_q1),
+                col,
+                alpha=0.35,
+            )
+            canvas.draw_rect(
+                round(cx - box_half),
+                round(y_q3),
+                round(cx + box_half),
+                round(y_q1),
+                col,
+                thickness=2,
+            )
+            canvas.draw_line(cx - box_half, y_med, cx + box_half, y_med, (20, 20, 20), thickness=3)
+
+            box_h = max(1.0, y_q1 - y_q3)
+            svg.append(
+                f'<rect x="{cx - box_half:.1f}" y="{y_q3:.1f}" width="{2 * box_half:.1f}" '
+                f'height="{box_h:.1f}" fill="{hex_c}" fill-opacity="0.35" stroke="{hex_c}" stroke-width="1.6"/>'
+            )
+            svg.append(
+                f'<line x1="{cx - box_half:.1f}" y1="{y_med:.1f}" x2="{cx + box_half:.1f}" '
+                f'y2="{y_med:.1f}" stroke="#111111" stroke-width="2.4"/>'
+            )
+
+        canvas.draw_text(px + panel_w / 2, py + panel_h + 52, "Test Generation Algorithm", scale=2, anchor="tc")
+        svg.append(
+            f'<text x="{px + panel_w / 2}" y="{py + panel_h + 58}" text-anchor="middle" '
+            f'font-size="14">Test Generation Algorithm</text>'
+        )
+        canvas.draw_rect(px, py, px + panel_w, py + panel_h, (40, 40, 40), thickness=2)
+        svg.append(
+            f'<rect x="{px}" y="{py}" width="{panel_w}" height="{panel_h}" '
+            f'fill="none" stroke="#282828" stroke-width="1.5"/>'
+        )
+
+    svg.append("</svg>")
+    svg_path.parent.mkdir(parents=True, exist_ok=True)
+    svg_path.write_text("\n".join(svg), encoding="utf-8")
+    canvas.save_png(png_path, dpi=300)
+
+
+def generate_plots(
+    conv_rows: list[dict[str, str]],
+    summary_rows: list[dict[str, str]],
+    plots_dir: Path,
+) -> dict[str, Path]:
+    """Vẽ 2 biểu đồ chuẩn IEEE (300 DPI) bằng `matplotlib` hoặc fallback stdlib."""
+    plots_dir.mkdir(parents=True, exist_ok=True)
+    systems, series = _aggregate_convergence(conv_rows)
+    if not systems:
+        systems = list(dict.fromkeys(r["system"] for r in summary_rows))
+
+    conv_png = plots_dir / "convergence_curve.png"
+    conv_svg = plots_dir / "convergence_curve.svg"
+    box_png = plots_dir / "mutation_score_boxplot.png"
+    box_svg = plots_dir / "mutation_score_boxplot.svg"
+
+    try:
+        import matplotlib  # type: ignore[import-not-found]
+
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt  # type: ignore[import-not-found]
+
+        plt.rcParams.update({"font.family": "serif", "font.size": 8})
+
+        # 1. Convergence Curve (2 hàng: Transition Coverage & Transition-Pair Coverage)
+        n_cols = max(1, len(systems))
+        fig, axes = plt.subplots(2, n_cols, figsize=(3.4 * n_cols, 4.6), squeeze=False, sharey=True)
+        all_algos = _ordered_algos([a for (_, a) in series])
+        for c_idx, sys_name in enumerate(systems):
+            for r_idx, (y_lbl, mean_i, std_i) in enumerate(
+                [("Transition Coverage (%)", 1, 2), ("Transition-Pair Coverage (%)", 3, 4)]
+            ):
+                ax = axes[r_idx][c_idx]
+                for algo in all_algos:
+                    pts = series.get((sys_name, algo))
+                    if not pts:
+                        continue
+                    xs = [p[0] for p in pts]
+                    ys = [p[mean_i] for p in pts]
+                    lo = [max(0.0, p[mean_i] - p[std_i]) for p in pts]
+                    hi = [min(100.0, p[mean_i] + p[std_i]) for p in pts]
+                    col = tuple(c / 255.0 for c in ALGO_COLORS.get(algo, (50, 50, 50)))
+                    lbl = ALGO_LABELS.get(algo, algo) if (r_idx == 0 and c_idx == 0) else None
+                    ax.plot(xs, ys, label=lbl, color=col, linewidth=1.5)
+                    ax.fill_between(xs, lo, hi, color=col, alpha=0.15)
+                if r_idx == 0:
+                    ax.set_title(sys_name, fontsize=9, fontweight="bold")
+                if c_idx == 0:
+                    ax.set_ylabel(y_lbl, fontsize=8)
+                if r_idx == 1:
+                    ax.set_xlabel("Step Budget (steps)", fontsize=8)
+                ax.set_ylim(0, 102)
+                ax.grid(True, linestyle="--", alpha=0.4)
+
+        handles, labels = axes[0][0].get_legend_handles_labels()
+        if handles:
+            fig.legend(handles, labels, loc="upper center", ncol=len(handles), frameon=False, fontsize=8)
+        fig.tight_layout(rect=(0.0, 0.0, 1.0, 0.92))
+        fig.savefig(conv_png, dpi=300)
+        fig.savefig(conv_svg)
+        plt.close(fig)
+
+        # 2. Mutation Score Boxplot
+        grouped: dict[tuple[str, str], list[float]] = {}
+        algos_set: set[str] = set()
+        for row in summary_rows:
+            algos_set.add(row["algo"])
+            grouped.setdefault((row["system"], row["algo"]), []).append(float(row["mutation_score"]))
+        algos = _ordered_algos(algos_set)
+
+        fig2, axes2 = plt.subplots(1, n_cols, figsize=(3.4 * n_cols, 3.0), squeeze=False, sharey=True)
+        for c_idx, sys_name in enumerate(systems):
+            ax = axes2[0][c_idx]
+            data = [grouped.get((sys_name, a), [0.0]) for a in algos]
+            bp = ax.boxplot(data, patch_artist=True, tick_labels=[ALGO_LABELS.get(a, a) for a in algos])
+            for patch, algo in zip(bp["boxes"], algos):
+                col = tuple(c / 255.0 for c in ALGO_COLORS.get(algo, (50, 50, 50)))
+                patch.set_facecolor((*col, 0.35))
+                patch.set_edgecolor(col)
+            ax.set_title(sys_name, fontsize=9, fontweight="bold")
+            if c_idx == 0:
+                ax.set_ylabel("Mutation Score (%)", fontsize=8)
+            ax.set_xlabel("Test Generation Algorithm", fontsize=8)
+            ax.tick_params(axis="x", rotation=22, labelsize=7)
+            ax.set_ylim(0, 105)
+            ax.grid(True, axis="y", linestyle="--", alpha=0.4)
+
+        fig2.tight_layout()
+        fig2.savefig(box_png, dpi=300)
+        fig2.savefig(box_svg)
+        plt.close(fig2)
+    except ImportError:
+        _render_convergence_fallback(systems, series, conv_png, conv_svg)
+        _render_boxplot_fallback(systems, summary_rows, box_png, box_svg)
+
+    return {
+        "convergence_png": conv_png,
+        "convergence_svg": conv_svg,
+        "boxplot_png": box_png,
+        "boxplot_svg": box_svg,
+    }
+
+
+def analyze_all(
+    convergence_csv: Path,
+    summary_csv: Path,
+    stats_csv: Path,
+    mannwhitney_csv: Path,
+    plots_dir: Path,
+    alpha: float = 0.05,
+    verbose: bool = True,
+) -> dict[str, Any]:
+    """Đọc CSV kết quả, xuất bảng thống kê, Mann-Whitney U và 2 biểu đồ IEEE."""
+    conv_rows = _read_csv_dicts(convergence_csv)
+    summary_rows = _read_csv_dicts(summary_csv)
+
+    stats_rows = compute_summary_stats(summary_rows)
+    mw_rows = compute_mannwhitney_table(summary_rows, alpha=alpha)
+
+    _write_csv(stats_csv, stats_rows)
+    _write_csv(mannwhitney_csv, mw_rows)
+    plot_paths = generate_plots(conv_rows, summary_rows, plots_dir)
+
+    if verbose:
+        print(f"Da doc {len(summary_rows)} dong summary va {len(conv_rows)} dong convergence.")
+        print("Tong hop mean +/- std:")
+        for r in stats_rows:
+            print(
+                f"  {r['system']:<26} | {r['algo']:<11} | n={r['n_seeds']:<2} "
+                f"| trans={r['final_trans_cov_mean']:6.2f}+/-{r['final_trans_cov_std']:5.2f}% "
+                f"| pair={r['final_pair_cov_mean']:6.2f}+/-{r['final_pair_cov_std']:5.2f}% "
+                f"| mut={r['mutation_score_mean']:6.2f}+/-{r['mutation_score_std']:5.2f}%"
+            )
+        print(f"Da xuat bang thong ke: {stats_csv}")
+        print(f"Da xuat kiem dinh Mann-Whitney U ({len(mw_rows)} dong): {mannwhitney_csv}")
+        for key, p in plot_paths.items():
+            print(f"  Bieu do [{key}]: {p}")
+
+    return {
+        "stats_rows": stats_rows,
+        "mannwhitney_rows": mw_rows,
+        "plot_paths": plot_paths,
+    }
+
+
+def build_arg_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="Phân tích thống kê & vẽ 2 biểu đồ IEEE từ CSV kết quả thực nghiệm."
+    )
+    parser.add_argument(
+        "--convergence-csv",
+        type=Path,
+        default=ROOT_DIR / "results" / "convergence.csv",
+    )
+    parser.add_argument(
+        "--summary-csv",
+        type=Path,
+        default=ROOT_DIR / "results" / "summary.csv",
+    )
+    parser.add_argument(
+        "--stats-csv",
+        type=Path,
+        default=ROOT_DIR / "results" / "stats_summary.csv",
+    )
+    parser.add_argument(
+        "--mannwhitney-csv",
+        type=Path,
+        default=ROOT_DIR / "results" / "mannwhitney_results.csv",
+    )
+    parser.add_argument(
+        "--plots-dir",
+        type=Path,
+        default=ROOT_DIR / "results" / "plots",
+    )
+    parser.add_argument("--alpha", type=float, default=0.05)
+    parser.add_argument("--quiet", action="store_true")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_arg_parser().parse_args(argv)
+    analyze_all(
+        convergence_csv=args.convergence_csv,
+        summary_csv=args.summary_csv,
+        stats_csv=args.stats_csv,
+        mannwhitney_csv=args.mannwhitney_csv,
+        plots_dir=args.plots_dir,
+        alpha=args.alpha,
+        verbose=not args.quiet,
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

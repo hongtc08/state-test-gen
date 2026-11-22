@@ -25,10 +25,12 @@ state-test-gen/
 ├── raw_dot/                # [N1] File nguồn Graphviz (.dot) tải từ Automata Wiki
 ├── scripts/                # [N1] Công cụ tiện ích
 │   └── dot_to_json.py      # [N1] Chuyển đổi .dot (Mealy/DFA) sang JSON chuẩn
-├── results/                # File CSV kết quả thực nghiệm (convergence.csv, summary.csv)
+├── results/                # File CSV kết quả thực nghiệm (convergence.csv, summary.csv) và biểu đồ
 ├── analysis/               # [N4] Script phân tích thống kê (Mann-Whitney U) và vẽ biểu đồ
-│   └── stats_demo.py       # [N4] Minh họa kiểm định thống kê 30 seeds & Mann-Whitney U
+│   ├── stats_demo.py       # [N4] Minh họa kiểm định thống kê 30 seeds & Mann-Whitney U
+│   └── analyze_results.py  # [N4] Phân tích tổng hợp CSV, kiểm định Mann-Whitney U và xuất 2 biểu đồ IEEE (300 DPI)
 ├── paper/                  # Bản thảo bài báo, bảng thuật ngữ (glossary.md), trích dẫn (references.bib)
+│   └── evaluation_protocol_n4.md  # [N4] Nháp giao thức đánh giá SUT, Mutation & Thống kê
 └── tests/                  # Kiểm thử tự động với pytest / unittest
     ├── test_env.py         # [N1] Kiểm thử Environment & mô hình login.json
     ├── test_qlearn.py      # [N2] Kiểm thử Q-Learning & tích hợp Q-GA
@@ -46,8 +48,17 @@ Yêu cầu: **Python 3.11+**
 # Cài đặt thư viện
 pip install -r requirements.txt
 
-# Chạy demo SUT & Mutation Testing của N4
+# Chạy demo SUT, Mutation Testing & Kiểm toán mutant của N4
 python src/mutation.py
+
+# Chạy thực nghiệm end-to-end 1 lệnh (ví dụ 6 thuật toán trên login, 3 seeds, budget=300)
+python src/run.py --system login --algo all --seeds 1-3 --budget 300
+
+# Chạy toàn bộ 4 benchmark Automata Wiki x 6 thuật toán x 30 seeds (B=3000)
+python src/run.py --system official --algo all --seeds 1-30 --budget 3000
+
+# Phân tích CSV, chạy Mann-Whitney U và xuất 2 biểu đồ 300 DPI vào results/plots/
+python analysis/analyze_results.py
 
 # Chạy demo thống kê 30 seeds & Mann-Whitney U
 python analysis/stats_demo.py
@@ -115,10 +126,13 @@ class Environment:
 - **`get_test_suite() -> list[list[str]]`**: Trả về danh sách các test case đã thu thập.
 - **`get_convergence_history() -> list[dict[str, float | int]]`**: Trả về lịch sử hội tụ độ bao phủ được ghi nhận mỗi `log_interval` bước (mặc định `50`) và tại bước chạm `budget`.
 
-### 4.3. Giao diện `SUT` (`src/sut.py`) & Quy ước `"INVALID"`
+### 4.3. Giao diện `SUT` (`src/sut.py`), Quy ước `"INVALID"` & Lọc Equivalent Mutant (`src/mutation.py`)
 - `SUT(model_or_path).execute(events: list[str]) -> list[str]`:
   - Khởi tạo từ `initial` (`trace = [initial]`).
   - Với mỗi `event` trong `events`: nếu `(current_state, event)` hợp lệ thì ghi nhận giá trị `"output"` của cạnh vào `trace` (nếu transition không khai báo `"output"` thì fallback về `next_state`) rồi chuyển sang `next_state`; nếu **không hợp lệ** (ví dụ trên mutant bị xóa cạnh hoặc đổi sự kiện), **giữ nguyên `current_state` và ghi `"INVALID"` vào vị trí tương ứng trong `trace`** (không ném exception).
+- Kiểm toán & Lọc Equivalent/Unkillable Mutants (`filter_non_equivalent_mutants`, `audit_model_mutants` trong `src/mutation.py`):
+  - Dùng BFS trên máy tích `(s_orig, s_mut)` dọc các hành động hợp lệ trong tầm sâu $K = 20$ để loại bỏ mutant tương đương hoặc bất khả kích hoạt trước khi tính `mutation_score`.
+  - Trên 4 benchmark Mealy đầy đủ đầu vào (`TCP_Windows8_Client`: `1.690`, `GnuTLS_3.3.8_client_full`: `2.700`, `ActiveMQ__two_client_will_retain`: `2.916`, `Dropbear-v2020.81`: `5.292`), 100% mutant đều phân biệt được (`0` equivalent mutant, độ sâu tối thiểu lớn nhất `6–11` bước); trên mô hình bộ phận `login.json`, bộ lọc loại `116` mutant `add_transition` (giữ `567/683` mutant hợp lệ).
 
 ### 4.4. Định dạng 2 file CSV kết quả (`results/`)
 1. **`results/convergence.csv`** *(ghi mỗi 50 bước để vẽ đường cong hội tụ)*:
