@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="710" height="947" viewBox="0 0 710 947" style="background:#ffffff;font-family:Times New Roman,serif;">
+<line x1="110" y1="24" x2="138" y2="24" stroke="#787878" stroke-width="2.5"/>
+<text x="145" y="29" font-size="14" fill="#191919">Random Walk</text>
+<line x1="300" y1="24" x2="328" y2="24" stroke="#1f77b4" stroke-width="2.5"/>
+<text x="335" y="29" font-size="14" fill="#191919">Pure GA</text>
+<line x1="442" y1="24" x2="470" y2="24" stroke="#ff7f0e" stroke-width="2.5"/>
+<text x="477" y="29" font-size="14" fill="#191919">Q-Learning</text>
+<line x1="110" y1="52" x2="138" y2="52" stroke="#2ca02c" stroke-width="2.5"/>
+<text x="145" y="57" font-size="14" fill="#191919">Q-GA-Seed</text>
+<line x1="276" y1="52" x2="304" y2="52" stroke="#9467bd" stroke-width="2.5"/>
+<text x="311" y="57" font-size="14" fill="#191919">Q-GA-Mut</text>
+<line x1="430" y1="52" x2="458" y2="52" stroke="#d62728" stroke-width="2.5"/>
+<text x="465" y="57" font-size="14" fill="#191919">Q-GA</text>
+<text x="390.0" y="95" text-anchor="middle" font-size="16" font-weight="bold">login</text>
+<line x1="110" y1="447.0" x2="670" y2="447.0" stroke="#e4e4e4" stroke-width="1"/>
+<text x="102" y="452.0" text-anchor="end" font-size="13">0</text>
+<line x1="110" y1="362.0" x2="670" y2="362.0" stroke="#e4e4e4" stroke-width="1"/>
+<text x="102" y="367.0" text-anchor="end" font-size="13">25</text>
+<line x1="110" y1="277.0" x2="670" y2="277.0" stroke="#e4e4e4" stroke-width="1"/>
+<text x="102" y="282.0" text-anchor="end" font-size="13">50</text>
+<line x1="110" y1="192.0" x2="670" y2="192.0" stroke="#e4e4e4" stroke-width="1"/>
+<text x="102" y="197.0" text-anchor="end" font-size="13">75</text>
+<line x1="110" y1="107.0" x2="670" y2="107.0" stroke="#e4e4e4" stroke-width="1"/>
+<text x="102" y="112.0" text-anchor="end" font-size="13">100</text>
+<line x1="110.0" y1="107" x2="110.0" y2="447" stroke="#ebebeb" stroke-width="1"/>
+<line x1="250.0" y1="107" x2="250.0" y2="447" stroke="#ebebeb" stroke-width="1"/>
+<line x1="390.0" y1="107" x2="390.0" y2="447" stroke="#ebebeb" stroke-width="1"/>
+<line x1="530.0" y1="107" x2="530.0" y2="447" stroke="#ebebeb" stroke-width="1"/>
+<line x1="670.0" y1="107" x2="670.0" y2="447" stroke="#ebebeb" stroke-width="1"/>
+<text x="58" y="277.0" text-anchor="middle" font-size="14" transform="rotate(-90 58 277.0)">Transition Coverage (%)</text>
+<polygon points="203.3,308.5 296.7,277.1 390.0,218.1 483.3,200.9 576.7,197.1 670.0,196.9 670.0,235.4 576.7,260.4 483.3,281.8 390.0,306.5 296.7,306.2 203.3,333.7" fill="#787878" fill-opacity="0.15"/>
+<polyline points="203.3,321.1 296.7,291.7 390.0,262.3 483.3,241.3 576.7,228.7 670.0,216.1" fill="none" stroke="#787878" stroke-width="2.2"/>
+<polygon points="203.3,308.5 296.7,277.1 390.0,218.1 483.3,200.9 576.7,197.1 670.0,196.9 670.0,235.4 576.7,260.4 483.3,281.8 390.0,306.5 296.7,306.2 203.3,333.7" fill="#1f77b4" fill-opacity="0.15"/>
+<polyline points="203.3,321.1 296.7,291.7 390.0,262.3 483.3,241.3 576.7,228.7 670.0,216.1" fill="none" stroke="#1f77b4" stroke-width="2.2"/>
+<polygon points="203.3,339.3 296.7,269.2 390.0,228.2 483.3,220.6 576.7,217.9 670.0,195.2 670.0,245.5 576.7,256.3 483.3,278.8 390.0,330.0 296.7,364.6 203.3,412.0" fill="#ff7f0e" fill-opacity="0.15"/>
+<polyline points="203.3,375.7 296.7,316.9 390.0,279.1 483.3,249.7 576.7,237.1 670.0,220.3" fill="none" stroke="#ff7f0e" stroke-width="2.2"/>
+<polygon points="203.3,339.3 296.7,252.9 390.0,209.2 483.3,175.2 576.7,182.5 670.0,184.4 670.0,247.8 576.7,258.1 483.3,290.6 390.0,290.2 296.7,305.3 203.3,412.0" fill="#2ca02c" fill-opacity="0.15"/>
+<polyline points="203.3,375.7 296.7,279.1 390.0,249.7 483.3,232.9 576.7,220.3 670.0,216.1" fill="none" stroke="#2ca02c" stroke-width="2.2"/>
+<polygon points="203.3,325.5 296.7,297.7 390.0,253.2 483.3,187.8 576.7,192.9 670.0,182.5 670.0,258.1 576.7,281.3 483.3,303.2 390.0,330.2 296.7,336.1 203.3,392.2" fill="#9467bd" fill-opacity="0.15"/>
+<polyline points="203.3,358.9 296.7,316.9 390.0,291.7 483.3,245.5 576.7,237.1 670.0,220.3" fill="none" stroke="#9467bd" stroke-width="2.2"/>
+<polygon points="203.3,339.3 296.7,285.4 390.0,261.8 483.3,247.5 576.7,236.4 670.0,202.9 670.0,279.8 576.7,313.4 483.3,361.1 390.0,363.6 296.7,390.3 203.3,412.0" fill="#d62728" fill-opacity="0.15"/>
+<polyline points="203.3,375.7 296.7,337.9 390.0,312.7 483.3,304.3 576.7,274.9 670.0,241.3" fill="none" stroke="#d62728" stroke-width="2.2"/>
+<rect x="110" y="107" width="560" height="340" fill="none" stroke="#282828" stroke-width="1.5"/>
+<line x1="110" y1="852.0" x2="670" y2="852.0" stroke="#e4e4e4" stroke-width="1"/>
+<text x="102" y="857.0" text-anchor="end" font-size="13">0</text>
+<line x1="110" y1="767.0" x2="670" y2="767.0" stroke="#e4e4e4" stroke-width="1"/>
+<text x="102" y="772.0" text-anchor="end" font-size="13">25</text>
+<line x1="110" y1="682.0" x2="670" y2="682.0" stroke="#e4e4e4" stroke-width="1"/>
+<text x="102" y="687.0" text-anchor="end" font-size="13">50</text>
+<line x1="110" y1="597.0" x2="670" y2="597.0" stroke="#e4e4e4" stroke-width="1"/>
+<text x="102" y="602.0" text-anchor="end" font-size="13">75</text>
+<line x1="110" y1="512.0" x2="670" y2="512.0" stroke="#e4e4e4" stroke-width="1"/>
+<text x="102" y="517.0" text-anchor="end" font-size="13">100</text>
+<line x1="110.0" y1="512" x2="110.0" y2="852" stroke="#ebebeb" stroke-width="1"/>
+<text x="110.0" y="872" text-anchor="middle" font-size="13">0</text>
+<line x1="250.0" y1="512" x2="250.0" y2="852" stroke="#ebebeb" stroke-width="1"/>
+<text x="250.0" y="872" text-anchor="middle" font-size="13">75</text>
+<line x1="390.0" y1="512" x2="390.0" y2="852" stroke="#ebebeb" stroke-width="1"/>
+<text x="390.0" y="872" text-anchor="middle" font-size="13">150</text>
+<line x1="530.0" y1="512" x2="530.0" y2="852" stroke="#ebebeb" stroke-width="1"/>
+<text x="530.0" y="872" text-anchor="middle" font-size="13">225</text>
+<line x1="670.0" y1="512" x2="670.0" y2="852" stroke="#ebebeb" stroke-width="1"/>
+<text x="670.0" y="872" text-anchor="middle" font-size="13">300</text>
+<text x="58" y="682.0" text-anchor="middle" font-size="14" transform="rotate(-90 58 682.0)">Transition-Pair Coverage (%)</text>
+<text x="390.0" y="896" text-anchor="middle" font-size="14">Step Budget (steps)</text>
+<polygon points="203.3,740.6 296.7,721.0 390.0,673.7 483.3,638.1 576.7,633.5 670.0,634.4 670.0,677.7 576.7,697.4 483.3,721.1 390.0,737.6 296.7,737.4 203.3,765.1" fill="#787878" fill-opacity="0.15"/>
+<polyline points="203.3,752.8 296.7,729.2 390.0,705.6 483.3,679.6 576.7,665.5 670.0,656.0" fill="none" stroke="#787878" stroke-width="2.2"/>
+<polygon points="203.3,740.6 296.7,721.0 390.0,673.7 483.3,638.1 576.7,633.5 670.0,634.4 670.0,677.7 576.7,697.4 483.3,721.1 390.0,737.6 296.7,737.4 203.3,765.1" fill="#1f77b4" fill-opacity="0.15"/>
+<polyline points="203.3,752.8 296.7,729.2 390.0,705.6 483.3,679.6 576.7,665.5 670.0,656.0" fill="none" stroke="#1f77b4" stroke-width="2.2"/>
+<polygon points="203.3,771.4 296.7,715.4 390.0,674.9 483.3,663.5 576.7,656.2 670.0,633.3 670.0,678.8 576.7,693.7 483.3,714.6 390.0,759.9 296.7,790.3 203.3,828.7" fill="#ff7f0e" fill-opacity="0.15"/>
+<polyline points="203.3,800.0 296.7,752.8 390.0,717.4 483.3,689.1 576.7,674.9 670.0,656.0" fill="none" stroke="#ff7f0e" stroke-width="2.2"/>
+<polygon points="203.3,771.4 296.7,698.7 390.0,653.3 483.3,625.4 576.7,632.4 670.0,634.4 670.0,677.7 576.7,689.1 483.3,719.7 390.0,720.2 296.7,736.2 203.3,828.7" fill="#2ca02c" fill-opacity="0.15"/>
+<polyline points="203.3,800.0 296.7,717.4 390.0,686.7 483.3,672.6 576.7,660.8 670.0,656.0" fill="none" stroke="#2ca02c" stroke-width="2.2"/>
+<polygon points="203.3,765.7 296.7,725.6 390.0,692.2 483.3,634.5 576.7,640.9 670.0,628.3 670.0,693.2 576.7,713.6 483.3,738.9 390.0,771.0 296.7,775.3 203.3,815.5" fill="#9467bd" fill-opacity="0.15"/>
+<polyline points="203.3,790.6 296.7,750.5 390.0,731.6 483.3,686.7 576.7,677.3 670.0,660.8" fill="none" stroke="#9467bd" stroke-width="2.2"/>
+<polygon points="203.3,771.4 296.7,722.8 390.0,700.1 483.3,684.2 576.7,672.8 670.0,642.3 670.0,712.2 576.7,747.8 483.3,783.7 390.0,786.7 296.7,811.2 203.3,828.7" fill="#d62728" fill-opacity="0.15"/>
+<polyline points="203.3,800.0 296.7,767.0 390.0,743.4 483.3,734.0 576.7,710.3 670.0,677.3" fill="none" stroke="#d62728" stroke-width="2.2"/>
+<rect x="110" y="512" width="560" height="340" fill="none" stroke="#282828" stroke-width="1.5"/>
+</svg>

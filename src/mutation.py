@@ -9,6 +9,7 @@ Tối ưu hiệu năng cho đánh giá hàng loạt (multi-seed, mô hình lớn
 from __future__ import annotations
 
 import time
+from collections import deque
 from pathlib import Path
 from typing import Any, Optional
 
@@ -264,12 +265,188 @@ def _count_by_operator(mutants: list[dict[str, Any]]) -> dict[str, int]:
     return counts
 
 
+def _build_valid_events_map(model: dict[str, Any]) -> dict[str, list[str]]:
+    valid_map: dict[str, list[str]] = {}
+    for t in model["transitions"]:
+        valid_map.setdefault(t["from"], []).append(t["event"])
+    return valid_map
+
+
+def _check_distinguishable(
+    init_orig: str,
+    base_map: dict[tuple[str, str], tuple[str, str]],
+    valid_by_state: dict[str, list[str]],
+    all_events: list[str],
+    mutant_model: dict[str, Any],
+    valid_only: bool = True,
+    max_depth: int | None = 20,
+) -> tuple[bool, int]:
+    """BFS trên máy tích (s_orig, s_mut) để tìm chuỗi ngắn nhất phân biệt bản gốc và mutant."""
+    init_mut: str = mutant_model.get("initial", init_orig)
+    if init_orig != init_mut:
+        return True, 0
+
+    delta: MutantDelta | None = mutant_model.get("mutant_delta")
+    mut_map = None if delta is not None else _build_base_outcome_map(mutant_model)
+
+    queue: deque[tuple[str, str, int]] = deque([(init_orig, init_mut, 0)])
+    visited: set[tuple[str, str]] = {(init_orig, init_mut)}
+
+    while queue:
+        s1, s2, depth = queue.popleft()
+        if max_depth is not None and depth >= max_depth:
+            continue
+
+        events = valid_by_state.get(s1, ()) if valid_only else all_events
+        for event in events:
+            o1 = base_map.get((s1, event))
+            key2 = (s2, event)
+            if delta is not None:
+                o2 = delta[key2] if key2 in delta else base_map.get(key2)
+            else:
+                assert mut_map is not None
+                o2 = mut_map.get(key2)
+
+            out1 = o1[1] if o1 is not None else INVALID_MARKER
+            out2 = o2[1] if o2 is not None else INVALID_MARKER
+            if out1 != out2:
+                return True, depth + 1
+
+            ns1 = o1[0] if o1 is not None else s1
+            ns2 = o2[0] if o2 is not None else s2
+            pair = (ns1, ns2)
+            if pair not in visited:
+                visited.add(pair)
+                queue.append((ns1, ns2, depth + 1))
+
+    return False, -1
+
+
+def is_distinguishable_mutant(
+    original_model: dict[str, Any],
+    mutant_model: dict[str, Any],
+    valid_only: bool = True,
+    max_depth: int | None = 20,
+) -> tuple[bool, int]:
+    """Kiểm tra mutant có thể bị giết hay tương đương ngữ nghĩa / bất khả giết.
+
+    Dùng BFS trên máy tích `(s_orig, s_mut)` từ trạng thái khởi tạo:
+    - Khi `valid_only=True` (mặc định): chỉ duyệt các sự kiện hợp lệ trên máy gốc tại
+      trạng thái hiện tại trong tối đa `max_depth` bước (`K = 20`), phản ánh chính xác
+      những mutant có thể bị giết bởi `Environment`.
+    - Khi `valid_only=False`: duyệt toàn bộ bảng chữ cái sự kiện để kiểm định tương đương
+      ngữ nghĩa thuần túy của ô-tô-mát.
+
+    Returns:
+        `(is_killable, min_steps_to_kill)`, với `min_steps_to_kill = -1` nếu không phân biệt được.
+    """
+    init_orig: str = original_model["initial"]
+    base_map = _build_base_outcome_map(original_model)
+    valid_by_state = _build_valid_events_map(original_model)
+    all_events = sorted(
+        {t["event"] for t in original_model["transitions"]}
+        | {t["event"] for t in mutant_model["transitions"]}
+    )
+    return _check_distinguishable(
+        init_orig=init_orig,
+        base_map=base_map,
+        valid_by_state=valid_by_state,
+        all_events=all_events,
+        mutant_model=mutant_model,
+        valid_only=valid_only,
+        max_depth=max_depth,
+    )
+
+
+def filter_non_equivalent_mutants(
+    original_model: dict[str, Any],
+    mutants: list[dict[str, Any]] | None = None,
+    valid_only: bool = True,
+    max_depth: int | None = 20,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Lọc giữ các mutant phân biệt được (loại bỏ equivalent / unkillable mutants).
+
+    Returns:
+        `(valid_mutants, stats)` trong đó `stats` ghi chi tiết tổng mutant, số mutant
+        hợp lệ, số bị lọc theo từng toán tử và độ sâu tối thiểu lớn nhất cần để giết.
+    """
+    all_mutants = generate_all_mutants(original_model) if mutants is None else list(mutants)
+    init_orig: str = original_model["initial"]
+    base_map = _build_base_outcome_map(original_model)
+    valid_by_state = _build_valid_events_map(original_model)
+    all_events = sorted({t["event"] for t in original_model["transitions"]})
+
+    valid_mutants: list[dict[str, Any]] = []
+    filtered_mutants: list[dict[str, Any]] = []
+    max_min_depth = 0
+
+    for m in all_mutants:
+        if not valid_only and m.get("mutant_delta") is None:
+            m_events = sorted(set(all_events) | {t["event"] for t in m["transitions"]})
+        else:
+            m_events = all_events
+
+        killable, min_depth = _check_distinguishable(
+            init_orig=init_orig,
+            base_map=base_map,
+            valid_by_state=valid_by_state,
+            all_events=m_events,
+            mutant_model=m,
+            valid_only=valid_only,
+            max_depth=max_depth,
+        )
+        if killable:
+            valid_mutants.append(m)
+            if min_depth > max_min_depth:
+                max_min_depth = min_depth
+        else:
+            filtered_mutants.append(m)
+
+    stats: dict[str, Any] = {
+        "total": len(all_mutants),
+        "valid_mutants": len(valid_mutants),
+        "filtered_out": len(filtered_mutants),
+        "equivalent_or_unkillable": len(filtered_mutants),
+        "by_operator_total": _count_by_operator(all_mutants),
+        "by_operator_valid": _count_by_operator(valid_mutants),
+        "by_operator_filtered": _count_by_operator(filtered_mutants),
+        "max_min_depth_to_kill": max_min_depth,
+        "valid_only": valid_only,
+        "max_depth": max_depth,
+    }
+    return valid_mutants, stats
+
+
+def audit_model_mutants(
+    model_or_path: dict[str, Any] | str | Path,
+    valid_only: bool = True,
+    max_depth: int | None = 20,
+) -> dict[str, Any]:
+    """Kiểm toán toàn bộ tập mutant của một mô hình và trả về bảng thống kê chi tiết."""
+    model = load_model(model_or_path)
+    all_mutants = generate_all_mutants(model)
+    _, stats = filter_non_equivalent_mutants(
+        model,
+        mutants=all_mutants,
+        valid_only=valid_only,
+        max_depth=max_depth,
+    )
+    all_events = sorted({t["event"] for t in model["transitions"]})
+    return {
+        "name": model["name"],
+        "states": len(model["states"]),
+        "events": len(all_events),
+        "transitions": len(model["transitions"]),
+        **stats,
+    }
+
+
 def main() -> None:
-    """Chạy demo trên login_mini.json (state fallback) và coffeemachine.json (Mealy output)."""
+    """Chạy demo mutation testing và kiểm toán mutant trên các mô hình chuẩn."""
     root = Path(__file__).resolve().parent.parent
 
     mini_model = load_model(root / "models" / "login_mini.json")
-    mini_mutants = generate_all_mutants(mini_model)
+    mini_mutants, mini_stats = filter_non_equivalent_mutants(mini_model)
     suite_empty: list[list[str]] = []
     suite_happy_only = [["input_user", "pass_ok", "logout"]]
     suite_positive_full = [
@@ -283,7 +460,10 @@ def main() -> None:
         f"Mo hinh 1: {mini_model['name']} "
         f"({len(mini_model['states'])} states, {len(mini_model['transitions'])} transitions)"
     )
-    print(f"  Mutants: {len(mini_mutants)} -> {_count_by_operator(mini_mutants)}")
+    print(
+        f"  Mutants hop le: {len(mini_mutants)}/{mini_stats['total']} "
+        f"(da loc {mini_stats['filtered_out']} -> {mini_stats['by_operator_filtered']})"
+    )
     for label, suite in [
         ("1. Suite rong (0 test)", suite_empty),
         ("2. Happy path (1 test)", suite_happy_only),
@@ -325,6 +505,24 @@ def main() -> None:
                 f"  {label:<30} | Killed: {killed:>3}/{len(coffee_mutants)} "
                 f"| Mutation Score: {score:6.2f}% ({dt_ms:.2f} ms)"
             )
+
+    print("\nKiem toan Mutant tren cac mo hinh trong models/:")
+    for name in [
+        "login_mini.json",
+        "login.json",
+        "TCP_Windows8_Client.json",
+        "GnuTLS_3.3.8_client_full.json",
+        "ActiveMQ__two_client_will_retain.json",
+        "Dropbear-v2020.81.json",
+    ]:
+        p = root / "models" / name
+        if not p.is_file():
+            continue
+        report = audit_model_mutants(p)
+        print(
+            f"  {report['name']:34s} | total={report['total']:4d} | valid={report['valid_mutants']:4d} "
+            f"| filtered={report['filtered_out']:3d} | max_min_depth={report['max_min_depth_to_kill']}"
+        )
 
 
 if __name__ == "__main__":
