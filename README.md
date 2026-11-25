@@ -195,8 +195,9 @@ def run_ga(
     initial_population: list[list[str]] | None = None,
     q_table: dict[Any, Any] | None = None,
     use_q_mutation: bool = False,
-    alpha: float = 0.1,
+    alpha: float = 0.5,
     gamma: float = 0.9,
+    q_init: float = 2.0,
 ) -> list[list[str]]: ...
 
 def run_q_ga(
@@ -211,9 +212,10 @@ def run_q_ga(
     crossover_rate: float = 0.8,
     mutation_rate: float = 0.2,
     elite_size: int = 2,
-    alpha: float = 0.1,
+    alpha: float = 0.5,
     gamma: float = 0.9,
     epsilon: float = 0.2,
+    q_init: float = 2.0,
 ) -> list[list[str]]: ...
 
 def run_q_ga_seed(env: Environment, budget: int | None = None, seed: int = 1, **kwargs: Any) -> list[list[str]]: ...

@@ -11,10 +11,11 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from src.algos.q_ga import _try_external_qlearn, run_q_ga, run_q_ga_seed
+from src.algos.ga import run_ga
+from src.algos.q_ga import _try_external_qlearn, run_q_ga, run_q_ga_mut, run_q_ga_seed
 from src.algos.qlearn import run_qlearn, run_qlearn_suite
 from src.env import Environment
-from src.mutation import filter_non_equivalent_mutants, generate_all_mutants, mutation_score
+from src.mutation import filter_non_equivalent_mutants, mutation_score
 from src.sut import INVALID_MARKER, SUT, load_model
 
 LOGIN_MODEL_PATH = str(ROOT_DIR / "models" / "login.json")
@@ -28,12 +29,14 @@ OFFICIAL_BENCHMARKS = [
 
 class TestQLearningAndIntegration(unittest.TestCase):
     def test_default_hyperparameters_and_budget_compliance(self) -> None:
-        """Xác minh mặc định alpha=0.5, q_init=2.0 và tuân thủ đúng budget=300."""
-        sig = inspect.signature(run_qlearn)
-        self.assertEqual(sig.parameters["alpha"].default, 0.5)
-        self.assertEqual(sig.parameters["gamma"].default, 0.9)
-        self.assertEqual(sig.parameters["epsilon"].default, 0.2)
-        self.assertEqual(sig.parameters["q_init"].default, 2.0)
+        """Xác minh mặc định alpha=0.5, q_init=2.0 đồng bộ ở run_qlearn, run_ga, run_q_ga và đúng budget."""
+        for fn in (run_qlearn, run_ga, run_q_ga):
+            sig = inspect.signature(fn)
+            self.assertEqual(sig.parameters["alpha"].default, 0.5)
+            self.assertEqual(sig.parameters["gamma"].default, 0.9)
+            self.assertEqual(sig.parameters["q_init"].default, 2.0)
+        self.assertEqual(inspect.signature(run_qlearn).parameters["epsilon"].default, 0.2)
+        self.assertEqual(inspect.signature(run_q_ga).parameters["epsilon"].default, 0.2)
 
         budget = 300
         env_data = Environment(LOGIN_MODEL_PATH, budget=budget)
@@ -55,18 +58,25 @@ class TestQLearningAndIntegration(unittest.TestCase):
         self.assertEqual(suite_wrap, suite)
 
     def test_optimistic_initialization_beats_zero_init(self) -> None:
-        """Kiểm chứng Optimistic Initialization (q_init=2.0, alpha=0.5) vượt cấu hình cũ trên TCP."""
+        """Kiểm chứng Optimistic Initialization (q_init=2.0, alpha=0.5) nâng cấp cả Q-Learning và Q-GA."""
         tcp_path = str(ROOT_DIR / "models" / "TCP_Windows8_Client.json")
 
-        env_old = Environment(tcp_path, budget=1500)
-        run_qlearn(env_old, budget=1500, seed=1, alpha=0.1, q_init=0.0, return_q_data=False)
-
-        env_opt = Environment(tcp_path, budget=1500)
-        run_qlearn(env_opt, budget=1500, seed=1, alpha=0.5, q_init=2.0, return_q_data=False)
-
+        env_ql_old = Environment(tcp_path, budget=1500)
+        run_qlearn(env_ql_old, budget=1500, seed=1, alpha=0.1, q_init=0.0, return_q_data=False)
+        env_ql_opt = Environment(tcp_path, budget=1500)
+        run_qlearn(env_ql_opt, budget=1500, seed=1, alpha=0.5, q_init=2.0, return_q_data=False)
         self.assertGreater(
-            env_opt.coverage()["transition_coverage"],
-            env_old.coverage()["transition_coverage"],
+            env_ql_opt.coverage()["transition_coverage"],
+            env_ql_old.coverage()["transition_coverage"],
+        )
+
+        env_qga_old = Environment(tcp_path, budget=1500)
+        run_q_ga(env_qga_old, budget=1500, seed=1, alpha=0.1, q_init=0.0)
+        env_qga_opt = Environment(tcp_path, budget=1500)
+        run_q_ga(env_qga_opt, budget=1500, seed=1)
+        self.assertGreater(
+            env_qga_opt.coverage()["transition_coverage"],
+            env_qga_old.coverage()["transition_coverage"],
         )
 
     def test_reproducibility_same_seed(self) -> None:
@@ -134,7 +144,7 @@ class TestQLearningAndIntegration(unittest.TestCase):
         self.assertGreater(len(ext_q_table), 0)
         self.assertGreater(len(ext_episodes), 0)
 
-        for runner in (run_q_ga, run_q_ga_seed):
+        for runner in (run_q_ga, run_q_ga_seed, run_q_ga_mut):
             env = Environment(LOGIN_MODEL_PATH, budget=300)
             suite = runner(env, budget=300, seed=3)
             self.assertEqual(env.total_steps, 300)
@@ -210,6 +220,13 @@ class TestQLearningAndIntegration(unittest.TestCase):
         ):
             with self.assertRaises(ValueError):
                 run_qlearn(env_err, budget=50, **bad_kwargs)
+
+
+        for bad_q_init in (float("nan"), float("inf")):
+            with self.assertRaises(ValueError):
+                run_ga(env_err, budget=50, q_init=bad_q_init)
+            with self.assertRaises(ValueError):
+                run_q_ga(env_err, budget=50, q_init=bad_q_init)
 
 
 if __name__ == "__main__":
