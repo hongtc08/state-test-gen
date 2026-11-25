@@ -1,11 +1,16 @@
 """Kiểm thử cơ bản (smoke test) cho cấu trúc repo, SUT (Mealy Output) và Mutation Testing."""
 
 import csv
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-from analysis.analyze_results import analyze_all
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from analysis.analyze_results import analyze_all, compute_mannwhitney_table
 from src.mutation import (
     audit_model_mutants,
     filter_non_equivalent_mutants,
@@ -49,6 +54,10 @@ class TestRepoAndMutation(unittest.TestCase):
             self.root / "models" / "login_mini.json",
             self.root / "models" / "login.json",
             self.root / "models" / "coffeemachine.json",
+            self.root / "models" / "TCP_Windows8_Client.json",
+            self.root / "models" / "GnuTLS_3.3.8_client_full.json",
+            self.root / "models" / "ActiveMQ__two_client_will_retain.json",
+            self.root / "models" / "Dropbear-v2020.81.json",
             self.root / "results",
             self.root / "analysis" / "stats_demo.py",
             self.root / "analysis" / "analyze_results.py",
@@ -160,6 +169,57 @@ class TestRepoAndMutation(unittest.TestCase):
         self.assertEqual(tcp_report["filtered_out"], 0)
         self.assertGreaterEqual(tcp_report["max_min_depth_to_kill"], 1)
 
+        mutated_init = dict(self.model)
+        mutated_init["initial"] = "EnterPass"
+        mutated_init["mutant_delta"] = {("Start", "input_user"): ("EnterPass", "EnterPass")}
+        self.assertEqual(
+            mutation_score(self.model, [mutated_init], [["logout"]]),
+            100.0,
+        )
+
+    def test_mannwhitney_a12_and_winner_direction(self) -> None:
+        rows: list[dict[str, str]] = []
+        for idx in range(1, 16):
+            rows.append(
+                {
+                    "system": "sys_test",
+                    "algo": "q_ga",
+                    "seed": str(idx),
+                    "final_trans_cov": str(90.0 + idx * 0.1),
+                    "final_pair_cov": str(80.0 + idx * 0.1),
+                    "steps_to_max_cov": str(1000 + idx),
+                    "suite_size": str(10 + (idx % 2)),
+                    "mutation_score": str(92.0 + idx * 0.1),
+                }
+            )
+            rows.append(
+                {
+                    "system": "sys_test",
+                    "algo": "ga",
+                    "seed": str(idx),
+                    "final_trans_cov": str(70.0 + idx * 0.1),
+                    "final_pair_cov": str(60.0 + idx * 0.1),
+                    "steps_to_max_cov": str(2500 + idx),
+                    "suite_size": str(25 + (idx % 2)),
+                    "mutation_score": str(72.0 + idx * 0.1),
+                }
+            )
+
+        mw_rows = compute_mannwhitney_table(rows, alpha=0.05)
+        by_metric = {r["metric"]: r for r in mw_rows}
+        for metric in (
+            "final_trans_cov",
+            "final_pair_cov",
+            "steps_to_max_cov",
+            "suite_size",
+            "mutation_score",
+        ):
+            self.assertEqual(by_metric[metric]["significant"], "True")
+            self.assertEqual(by_metric[metric]["winner"], "q_ga", msg=f"Sai winner cho {metric}")
+        self.assertGreater(by_metric["mutation_score"]["a12"], 0.9)
+        self.assertLess(by_metric["suite_size"]["a12"], 0.1)
+        self.assertLess(by_metric["steps_to_max_cov"]["a12"], 0.1)
+
     def test_runner_and_analysis_pipeline(self) -> None:
         systems = expand_systems("login")
         algos = list(CANONICAL_ALGOS)
@@ -212,6 +272,13 @@ class TestRepoAndMutation(unittest.TestCase):
             self.assertEqual(len(analysis["stats_rows"]), len(algos))
             self.assertTrue(stats_csv.is_file() and stats_csv.stat().st_size > 0)
             self.assertTrue(mw_csv.is_file() and mw_csv.stat().st_size > 0)
+            with mw_csv.open("r", encoding="utf-8", newline="") as f:
+                mw_reader = csv.DictReader(f)
+                self.assertIn("a12", mw_reader.fieldnames or [])
+                for row in mw_reader:
+                    a12_val = float(row["a12"])
+                    self.assertGreaterEqual(a12_val, 0.0)
+                    self.assertLessEqual(a12_val, 1.0)
             for key, plot_path in analysis["plot_paths"].items():
                 self.assertTrue(plot_path.is_file() and plot_path.stat().st_size > 0, f"Thieu plot {key}")
             self.assertEqual(analysis["plot_paths"]["convergence_png"].read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
