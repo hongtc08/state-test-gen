@@ -274,13 +274,16 @@ def run_qlearn(
     env: Environment,
     budget: int | None = None,
     seed: int = 1,
-    alpha: float = 0.1,
+    alpha: float = 0.5,
     gamma: float = 0.9,
     epsilon: float = 0.2,
+    q_init: float = 2.0,
     return_q_data: bool = True,
 ) -> tuple[dict[tuple[str, str], float], list[tuple[float, int, list[str]]]] | list[list[str]]: ...
 ```
 
+- **Khởi tạo lạc quan & Siêu tham số đã chốt:**
+  - `q_init = 2.0` (*Optimistic Initial Values*, Sutton & Barto 2018) kết hợp `alpha = 0.5`, `gamma = 0.9`, `epsilon = 0.2` giúp triệt tiêu hiện tượng bẫy giá trị Q dương cũ (*stale positive Q-value*) khi phần thưởng khám phá cạn kiệt (`+1.0` lần đầu, `-0.05` khi lặp).
 - **Quản lý ngân sách & tái lập (`seed`):**
   - Tính `target_budget = env.budget if budget is None else min(env.budget, env.total_steps + budget)`.
   - Dùng `random.Random(seed)` cục bộ (không gọi `random.seed()` toàn cục).
