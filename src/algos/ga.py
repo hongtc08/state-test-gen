@@ -127,7 +127,7 @@ def run_ga(
     pop_size: int = 20,
     tournament_k: int = 3,
     crossover_rate: float = 0.8,
-    mutation_rate: float = 0.2,
+    mutation_rate: float = 0.8,
     elite_size: int = 2,
     initial_population: list[list[str]] | None = None,
     q_table: dict[Any, Any] | None = None,
@@ -149,7 +149,7 @@ def run_ga(
         pop_size: Kích thước quần thể trong mỗi thế hệ (mặc định 20).
         tournament_k: Số lượng cá thể tham gia đấu loại trong Tournament Selection (mặc định 3).
         crossover_rate: Xác suất thực hiện lai ghép một điểm cắt giữa hai cha mẹ (mặc định 0.8).
-        mutation_rate: Xác suất thực hiện đột biến trên mỗi cá thể con (mặc định 0.2).
+        mutation_rate: Xác suất thực hiện đột biến trên mỗi cá thể con (mặc định 0.8).
         elite_size: Số lượng cá thể ưu tú nhất được giữ thẳng sang thế hệ sau (mặc định 2).
         initial_population: Danh sách các chuỗi hành động khởi tạo từ Pha 1 Q-Seeding (nếu có).
         q_table: Bảng giá trị Q(s, a) dùng để định hướng đột biến và sửa lỗi động (nếu có).
