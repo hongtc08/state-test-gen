@@ -37,6 +37,7 @@ Nguyên lý hoạt động của GA trên Máy trạng thái hữu hạn xác đ
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 import random
 from typing import Any
 
@@ -62,19 +63,25 @@ class Individual:
     fitness: float
 
 
-def _get_q(q_table: dict[Any, Any] | None, state: str, action: str) -> float:
+def _get_q(
+    q_table: dict[Any, Any] | None,
+    state: str,
+    action: str,
+    default: float = 0.0,
+) -> float:
     """Đọc giá trị Q(state, action) từ bảng Q, hỗ trợ cả khóa tuple lẫn dict lồng nhau.
 
     Args:
         q_table: Bảng Q được truyền từ Q-Learning hoặc khởi tạo trực tuyến.
         state: Tên trạng thái hiện tại.
         action: Tên sự kiện hành động.
+        default: Giá trị mặc định khi cặp `(state, action)` chưa có trong bảng Q.
 
     Returns:
-        Giá trị Q tương ứng (kiểu float), mặc định trả về `0.0` nếu chưa có trong bảng.
+        Giá trị Q tương ứng (kiểu float), mặc định trả về `default` nếu chưa có trong bảng.
     """
     if q_table is None:
-        return 0.0
+        return default
 
     # Dạng 1: Khóa dạng tuple (state, action) -> float
     if (state, action) in q_table:
@@ -83,9 +90,9 @@ def _get_q(q_table: dict[Any, Any] | None, state: str, action: str) -> float:
     # Dạng 2: Từ điển lồng nhau state -> {action: float}
     state_dict = q_table.get(state)
     if isinstance(state_dict, dict):
-        return float(state_dict.get(action, 0.0))
+        return float(state_dict.get(action, default))
 
-    return 0.0
+    return default
 
 
 def _set_q(q_table: dict[Any, Any] | None, state: str, action: str, value: float) -> None:
@@ -125,8 +132,9 @@ def run_ga(
     initial_population: list[list[str]] | None = None,
     q_table: dict[Any, Any] | None = None,
     use_q_mutation: bool = False,
-    alpha: float = 0.1,
+    alpha: float = 0.5,
     gamma: float = 0.9,
+    q_init: float = 2.0,
 ) -> list[list[str]]:
     """Chạy thuật toán di truyền (GA / Q-GA) để sinh bộ kiểm thử trên môi trường FSM.
 
@@ -146,12 +154,16 @@ def run_ga(
         initial_population: Danh sách các chuỗi hành động khởi tạo từ Pha 1 Q-Seeding (nếu có).
         q_table: Bảng giá trị Q(s, a) dùng để định hướng đột biến và sửa lỗi động (nếu có).
         use_q_mutation: Bật/tắt chế độ đột biến và sửa lỗi động có định hướng bảng Q.
-        alpha: Hệ số học (learning rate) khi cập nhật trực tuyến bảng Q trong lúc chạy GA.
-        gamma: Hệ số chiết khấu (discount factor) khi cập nhật trực tuyến bảng Q.
+        alpha: Hệ số học (learning rate) khi cập nhật trực tuyến bảng Q trong lúc chạy GA (mặc định 0.5).
+        gamma: Hệ số chiết khấu (discount factor) khi cập nhật trực tuyến bảng Q (mặc định 0.9).
+        q_init: Giá trị khởi tạo lạc quan (Optimistic Initial Value) cho cặp `(state, action)` chưa thăm (mặc định 2.0).
 
     Returns:
         Danh sách các ca kiểm thử (`list[list[str]]`) thu thập được từ `env.get_test_suite()`.
     """
+    if not math.isfinite(q_init):
+        raise ValueError(f"Tham số q_init phải là số thực hữu hạn, nhận được: {q_init}.")
+
     if budget is not None and budget <= 0:
         return env.get_test_suite()
 
@@ -165,8 +177,10 @@ def run_ga(
         """Chọn hành động dựa trên bảng Q (hoặc epsilon-greedy khi sửa lỗi động)."""
         if not greedy_only and rng.random() < 0.2:
             return rng.choice(candidates)
-        max_q = max(_get_q(q_table, state, a) for a in candidates)
-        best_acts = [a for a in candidates if abs(_get_q(q_table, state, a) - max_q) < 1e-9]
+        max_q = max(_get_q(q_table, state, a, default=q_init) for a in candidates)
+        best_acts = [
+            a for a in candidates if abs(_get_q(q_table, state, a, default=q_init) - max_q) < 1e-9
+        ]
         return rng.choice(best_acts)
 
     def _trace_valid_prefix(actions: list[str]) -> tuple[list[str], list[str], set[tuple[str, str, str]]]:
@@ -276,10 +290,10 @@ def run_ga(
             if q_table is not None:
                 next_valid = env.get_valid_actions(next_state)
                 max_next_q = max(
-                    (_get_q(q_table, next_state, a) for a in next_valid),
+                    (_get_q(q_table, next_state, a, default=q_init) for a in next_valid),
                     default=0.0,
                 )
-                old_q = _get_q(q_table, state, action)
+                old_q = _get_q(q_table, state, action, default=q_init)
                 new_q = old_q + alpha * (reward + gamma * max_next_q - old_q)
                 _set_q(q_table, state, action, new_q)
 

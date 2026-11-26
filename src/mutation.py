@@ -226,6 +226,11 @@ def mutation_score(
 
     killed = 0
     for mutant in mutants:
+        mut_initial = mutant.get("initial", initial)
+        if mut_initial != initial:
+            killed += 1
+            continue
+
         delta: MutantDelta | None = mutant.get("mutant_delta")
         if delta is None:
             if is_killed(original_model, mutant, test_suite, orig_traces=orig_traces):
@@ -381,8 +386,11 @@ def filter_non_equivalent_mutants(
     max_min_depth = 0
 
     for m in all_mutants:
-        if not valid_only and m.get("mutant_delta") is None:
+        delta = m.get("mutant_delta")
+        if not valid_only and delta is None:
             m_events = sorted(set(all_events) | {t["event"] for t in m["transitions"]})
+        elif not valid_only and delta is not None:
+            m_events = sorted(set(all_events) | {k[1] for k in delta})
         else:
             m_events = all_events
 

@@ -23,7 +23,8 @@ Mỗi thuật ngữ được thống nhất cách gọi tiếng Anh, tiếng Vi�
 | Agent | Tác tử | Thực thể thuật toán (trong Q-Learning) quan sát trạng thái $s$, lựa chọn hành động $a$ và học từ phần thưởng $r$ do `Environment` trả về. | N2 |
 | Reward | Phần thưởng | Tín hiệu phản hồi vô hướng từ `Environment` sau mỗi bước `step()`: `+1.0` cho transition mới, `+0.5` cho transition-pair mới, `-0.05` khi lặp lại hoặc hành động không hợp lệ. | N2 |
 | Q-Table | Bảng giá trị $Q(s, a)$ | Bảng lưu ước lượng tổng phần thưởng kỳ vọng khi chọn sự kiện $a$ tại trạng thái $s$ (dạng `dict[(state, action), float]`), làm cầu nối sang Pha 2 của `Q-GA`. | N2 |
-| Bellman Update & Hyperparameters ($\alpha, \gamma$) | Cập nhật Bellman & Siêu tham số ($\alpha, \gamma$) | Quy tắc cập nhật $Q(s, a) \leftarrow Q(s, a) + \alpha [r + \gamma \max_{a'} Q(s', a') - Q(s, a)]$, với $\alpha$ là tốc độ học (*learning rate*, mặc định `0.1`) và $\gamma$ là hệ số chiết khấu (*discount factor*, mặc định `0.9`). | N2 |
+| Optimistic Initialization (Optimistic Initial Values) | Khởi tạo giá trị đầu lạc quan | Kỹ thuật gán giá trị mặc định ban đầu $Q_0(s, a) = q_{\text{init}} = 2.0$ cao hơn phần thưởng tức thời tối đa (`+1.0`) cho mọi cặp `(state, action)` chưa thăm (Sutton & Barto, 2018), giúp loại bỏ bẫy giá trị Q dương cũ và thúc đẩy tác tử ưu tiên khám phá các chuyển tiếp mới. | N2, N3 |
+| Bellman Update & Hyperparameters ($\alpha, \gamma$) | Cập nhật Bellman & Siêu tham số ($\alpha, \gamma$) | Quy tắc cập nhật $Q(s, a) \leftarrow Q(s, a) + \alpha [r + \gamma \max_{a'} Q(s', a') - Q(s, a)]$, với $\alpha$ là tốc độ học (*learning rate*, mặc định `0.5`) và $\gamma$ là hệ số chiết khấu (*discount factor*, mặc định `0.9`). | N2 |
 | Markov Decision Process (MDP) | Quá trình quyết định Markov | Mô hình toán học $(S, A, P, R, \gamma)$ cho bài toán ra quyết định tuần tự; do phần thưởng khám phá phụ thuộc lịch sử nhánh đã thăm, bài toán kiểm thử FSM sử dụng dạng xấp xỉ thực dụng trên trạng thái FSM. | N2 |
 | $\epsilon$-greedy | Chiến lược tham lam $\epsilon$ | Với xác suất $\epsilon$ (mặc định `0.2`) tác tử chọn ngẫu nhiên để khám phá nhánh mới (*exploration*), còn lại chọn hành động có $Q$ cao nhất (*exploitation*, phá hòa ngẫu nhiên). | N2 |
 | Pure Genetic Algorithm (Pure GA) | Thuật toán di truyền thuần túy | Thuật toán tiến hóa trên quần thể các ca kiểm thử hoàn toàn dựa trên chọn lọc, lai ghép và đột biến ngẫu nhiên, không sử dụng Q-Learning hay bảng $Q(s, a)$ để định hướng. | N3 |
@@ -41,7 +42,7 @@ Mỗi thuật ngữ được thống nhất cách gọi tiếng Anh, tiếng Vi�
 
 | Thuật ngữ (Tiếng Anh) | Thuật ngữ (Tiếng Việt) | Giải thích ngắn gọn của nhóm | Người phụ trách |
 |-----------------------|------------------------|------------------------------|-----------------|
-| System Under Test (SUT) | Hệ thống được kiểm thử | Module thực thi mô hình FSM từ JSON trên từng test case để xuất chuỗi trạng thái đầu ra (`trace`), ghi `"INVALID"` nếu sự kiện không hợp lệ. | N4 |
+| System Under Test (SUT) | Hệ thống được kiểm thử | Module thực thi mô hình FSM từ JSON trên từng test case để xuất vết đầu ra (`trace` theo nhãn `"output"` Mealy của chuyển tiếp, fallback về trạng thái đích nếu không có `"output"`), giữ nguyên trạng thái và ghi `"INVALID"` nếu sự kiện không hợp lệ. | N4 |
 | Mutant | Bản đột biến (nhân bản có lỗi) | Bản sao của mô hình FSM gốc đã bị cố ý cài một lỗi nhỏ thông qua một toán tử đột biến. | N4 |
 | Mutation Operator | Toán tử đột biến | Quy tắc tạo mutant trên FSM: đổi đích (`change_target`), xóa transition (`delete_transition`), đổi sự kiện (`change_event`), thêm transition (`add_transition`). | N4 |
 | Equivalent Mutant | Mutant tương đương | Mutant bị sửa cấu trúc nhưng hành vi đầu ra giống hệt máy gốc trên mọi chuỗi sự kiện hợp lệ (không test nào giết được), cần loại khỏi mẫu số. | N4 |
@@ -49,4 +50,4 @@ Mỗi thuật ngữ được thống nhất cách gọi tiếng Anh, tiếng Vi�
 | Mutation Score | Điểm đột biến | Tỷ lệ phần trăm số mutant bị giết trên tổng số mutant hợp lệ (đã loại equivalent mutant). | N4 |
 | Step Budget (`B`) | Ngân sách bước chạy | Tổng số lần gọi `env.step()` tối đa cấp cho mỗi lần chạy (chốt $B = 3.000$ bước) để so sánh công bằng giữa các thuật toán. | N3, N4 |
 | Random Seed | Hạt giống ngẫu nhiên | Số nguyên (`1` đến `30`) cố định bộ sinh ngẫu nhiên giúp lặp lại thí nghiệm 30 lần độc lập để phân tích thống kê. | N4 |
-| Mann-Whitney U Test | Kiểm định Mann-Whitney U | Kiểm định phi tham số trên 30 seeds để xác định sự khác biệt giữa hai thuật toán có ý nghĩa thống kê ($p < 0.05$) hay do ngẫu nhiên. | N4 |
+| Mann-Whitney U Test & Vargha-Delaney $\hat{A}_{12}$ | Kiểm định Mann-Whitney U & Kích thước hiệu ứng $\hat{A}_{12}$ | Kiểm định phi tham số hai phía ($\alpha = 0.05$) trên 30 seeds để xác định sự khác biệt có ý nghĩa thống kê, kết hợp $\hat{A}_{12} = U_1 / (n_1 n_2)$ đo xác suất một thuật toán vượt trội thuật toán đối chứng. | N4 |

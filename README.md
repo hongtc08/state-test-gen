@@ -28,7 +28,7 @@ state-test-gen/
 ├── results/                # File CSV kết quả thực nghiệm (convergence.csv, summary.csv) và biểu đồ
 ├── analysis/               # [N4] Script phân tích thống kê (Mann-Whitney U) và vẽ biểu đồ
 │   ├── stats_demo.py       # [N4] Minh họa kiểm định thống kê 30 seeds & Mann-Whitney U
-│   └── analyze_results.py  # [N4] Phân tích tổng hợp CSV, kiểm định Mann-Whitney U và xuất 2 biểu đồ IEEE (300 DPI)
+│   └── analyze_results.py  # [N4] Phân tích tổng hợp CSV, kiểm định Mann-Whitney U + A12 và xuất 2 biểu đồ IEEE (300 DPI)
 ├── paper/                  # Bản thảo bài báo, bảng thuật ngữ (glossary.md), trích dẫn (references.bib)
 │   └── evaluation_protocol_n4.md  # [N4] Nháp giao thức đánh giá SUT, Mutation & Thống kê
 └── tests/                  # Kiểm thử tự động với pytest / unittest
@@ -57,7 +57,7 @@ python src/run.py --system login --algo all --seeds 1-3 --budget 300
 # Chạy toàn bộ 4 benchmark Automata Wiki x 6 thuật toán x 30 seeds (B=3000)
 python src/run.py --system official --algo all --seeds 1-30 --budget 3000
 
-# Phân tích CSV, chạy Mann-Whitney U và xuất 2 biểu đồ 300 DPI vào results/plots/
+# Phân tích CSV, chạy Mann-Whitney U (+ Vargha-Delaney A12) và xuất 2 biểu đồ 300 DPI vào results/plots/
 python analysis/analyze_results.py
 
 # Chạy demo thống kê 30 seeds & Mann-Whitney U
@@ -195,8 +195,9 @@ def run_ga(
     initial_population: list[list[str]] | None = None,
     q_table: dict[Any, Any] | None = None,
     use_q_mutation: bool = False,
-    alpha: float = 0.1,
+    alpha: float = 0.5,
     gamma: float = 0.9,
+    q_init: float = 2.0,
 ) -> list[list[str]]: ...
 
 def run_q_ga(
@@ -211,9 +212,10 @@ def run_q_ga(
     crossover_rate: float = 0.8,
     mutation_rate: float = 0.2,
     elite_size: int = 2,
-    alpha: float = 0.1,
+    alpha: float = 0.5,
     gamma: float = 0.9,
     epsilon: float = 0.2,
+    q_init: float = 2.0,
 ) -> list[list[str]]: ...
 
 def run_q_ga_seed(env: Environment, budget: int | None = None, seed: int = 1, **kwargs: Any) -> list[list[str]]: ...
@@ -274,13 +276,16 @@ def run_qlearn(
     env: Environment,
     budget: int | None = None,
     seed: int = 1,
-    alpha: float = 0.1,
+    alpha: float = 0.5,
     gamma: float = 0.9,
     epsilon: float = 0.2,
+    q_init: float = 2.0,
     return_q_data: bool = True,
 ) -> tuple[dict[tuple[str, str], float], list[tuple[float, int, list[str]]]] | list[list[str]]: ...
 ```
 
+- **Khởi tạo lạc quan & Siêu tham số đã chốt:**
+  - `q_init = 2.0` (*Optimistic Initial Values*, Sutton & Barto 2018) kết hợp `alpha = 0.5`, `gamma = 0.9`, `epsilon = 0.2` giúp triệt tiêu hiện tượng bẫy giá trị Q dương cũ (*stale positive Q-value*) khi phần thưởng khám phá cạn kiệt (`+1.0` lần đầu, `-0.05` khi lặp).
 - **Quản lý ngân sách & tái lập (`seed`):**
   - Tính `target_budget = env.budget if budget is None else min(env.budget, env.total_steps + budget)`.
   - Dùng `random.Random(seed)` cục bộ (không gọi `random.seed()` toàn cục).

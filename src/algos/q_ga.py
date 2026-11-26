@@ -35,6 +35,7 @@ Lưu ý về tham số `epsilon`:
 from __future__ import annotations
 
 import inspect
+import math
 import random
 from typing import Any
 
@@ -77,6 +78,7 @@ def _try_external_qlearn(
     alpha: float,
     gamma: float,
     epsilon: float,
+    q_init: float = 2.0,
 ) -> tuple[bool, dict[Any, Any], list[tuple[float, int, list[str]]]]:
     """Kiểm tra và gọi `run_qlearn()` từ `src/algos/qlearn.py` (N2) nếu đã được cài đặt tương thích.
 
@@ -127,6 +129,7 @@ def _try_external_qlearn(
         "alpha": alpha,
         "gamma": gamma,
         "epsilon": epsilon,
+        "q_init": q_init,
     }
     for key, val in optional_map.items():
         if key in params or accepts_var_kw:
@@ -192,8 +195,11 @@ def _try_external_qlearn(
                 r = 1.0 if tr not in seen_trans else -0.05
                 seen_trans.add(tr)
                 nxt_valid = env.get_valid_actions(nxt)
-                max_nxt_q = max((_get_q(surrogate_q, nxt, a) for a in nxt_valid), default=0.0)
-                old_q = _get_q(surrogate_q, cur, act)
+                max_nxt_q = max(
+                    (_get_q(surrogate_q, nxt, a, default=q_init) for a in nxt_valid),
+                    default=0.0,
+                )
+                old_q = _get_q(surrogate_q, cur, act, default=q_init)
                 _set_q(surrogate_q, cur, act, old_q + alpha * (r + gamma * max_nxt_q - old_q))
                 cur = nxt
         extracted_q = surrogate_q
@@ -227,6 +233,7 @@ def _run_q_seeding_phase(
     alpha: float,
     gamma: float,
     epsilon: float,
+    q_init: float = 2.0,
 ) -> tuple[dict[tuple[str, str], float], list[tuple[float, int, list[str]]]]:
     """Thực thi Pha 1 (Q-Seeding) nội bộ khi `src/algos/qlearn.py` chưa được triển khai.
 
@@ -271,9 +278,11 @@ def _run_q_seeding_phase(
             if rng.random() < epsilon:
                 action = rng.choice(valid_actions)
             else:
-                max_q = max(_get_q(q_table, state, a) for a in valid_actions)
+                max_q = max(_get_q(q_table, state, a, default=q_init) for a in valid_actions)
                 best_actions = [
-                    a for a in valid_actions if abs(_get_q(q_table, state, a) - max_q) < 1e-9
+                    a
+                    for a in valid_actions
+                    if abs(_get_q(q_table, state, a, default=q_init) - max_q) < 1e-9
                 ]
                 action = rng.choice(best_actions)
 
@@ -282,10 +291,10 @@ def _run_q_seeding_phase(
             # Cập nhật bảng Q theo phương trình Bellman thông qua _get_q() và _set_q()
             next_valid = env.get_valid_actions(next_state)
             max_next_q = max(
-                (_get_q(q_table, next_state, a) for a in next_valid),
+                (_get_q(q_table, next_state, a, default=q_init) for a in next_valid),
                 default=0.0,
             )
-            old_q = _get_q(q_table, state, action)
+            old_q = _get_q(q_table, state, action, default=q_init)
             new_q = old_q + alpha * (reward + gamma * max_next_q - old_q)
             _set_q(q_table, state, action, new_q)
 
@@ -368,9 +377,10 @@ def run_q_ga(
     crossover_rate: float = 0.8,
     mutation_rate: float = 0.2,
     elite_size: int = 2,
-    alpha: float = 0.1,
+    alpha: float = 0.5,
     gamma: float = 0.9,
     epsilon: float = 0.2,
+    q_init: float = 2.0,
 ) -> list[list[str]]:
     """Chạy thuật toán lai ghép `Q-GA` (Q-Learning Guided Genetic Algorithm) trên môi trường FSM.
 
@@ -406,6 +416,9 @@ def run_q_ga(
     Raises:
         ValueError: Nếu `use_q_seeding=True` nhưng `seeding_ratio` không nằm trong khoảng `(0, 1)`.
     """
+    if not math.isfinite(q_init):
+        raise ValueError(f"Tham số q_init phải là số thực hữu hạn, nhận được: {q_init}.")
+
     if budget is not None and budget <= 0:
         return env.get_test_suite()
 
@@ -445,6 +458,7 @@ def run_q_ga(
             alpha=alpha,
             gamma=gamma,
             epsilon=epsilon,
+            q_init=q_init,
         )
 
         if used_external:
@@ -459,6 +473,7 @@ def run_q_ga(
                 alpha=alpha,
                 gamma=gamma,
                 epsilon=epsilon,
+                q_init=q_init,
             )
 
         current_suite = env.get_test_suite()
@@ -501,6 +516,7 @@ def run_q_ga(
         use_q_mutation=use_q_mutation,
         alpha=alpha,
         gamma=gamma,
+        q_init=q_init,
     )
 
     return env.get_test_suite()

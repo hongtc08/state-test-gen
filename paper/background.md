@@ -37,11 +37,9 @@ Phần này trình bày ba nền tảng lý thuyết cốt lõi làm cơ sở ch
 
 - **Công thức cập nhật Q-value:** Thuật toán **Q-Learning** (Watkins & Dayan 1992) học hàm giá trị hành động $Q(s, a)$ mà không cần biết trước cấu trúc đầy đủ của $M$ (_model-free_), cập nhật sau mỗi bước tương tác $(s_t, a_t, r_{t+1}, s_{t+1})$ theo phương trình Bellman:
   $$Q(s_t, a_t) \leftarrow Q(s_t, a_t) + \alpha \left[ r_{t+1} + \gamma \max_{a \in A(s_{t+1})} Q(s_{t+1}, a) - Q(s_t, a_t) \right]$$
-  trong đó $\alpha \in (0, 1]$ là tốc độ học (_learning rate_) và $\gamma \in [0, 1)$ là hệ số chiết khấu (_discount factor_). Trong dự án, bộ tham số mặc định theo hợp đồng giao diện là $\alpha = 0.1$ và $\gamma = 0.9$.
+  trong đó $\alpha \in (0, 1]$ là tốc độ học (_learning rate_) và $\gamma \in [0, 1)$ là hệ số chiết khấu (_discount factor_). Trong hệ thống thực nghiệm đã chốt, bộ tham số mặc định sử dụng khởi tạo lạc quan $Q_0(s, a) = q_{\text{init}} = 2.0$ (Sutton & Barto 2018) kết hợp $\alpha = 0.5$ và $\gamma = 0.9$.
 
-- **Chính sách cân bằng Khám phá – Khai thác:** Để tránh kẹt sớm ở các nhánh nông, tác tử áp dụng chiến lược **$\epsilon$-greedy** (Sutton & Barto 2018): tại trạng thái $s_t$, tác tử chọn ngẫu nhiên một hành động hợp lệ trong $A(s_t)$ với xác suất $\epsilon$ (khám phá, mặc định $\epsilon = 0.2$) và chọn hành động tối đa hóa $Q(s_t, a)$ với xác suất $1 - \epsilon$ (khai thác, phá hòa ngẫu nhiên).
-
-> **[NOTE — Bổ sung sau cho `src/algos/qlearn.py` (N2)]:** Hiện tại file `src/algos/qlearn.py` mới dừng ở phần mô tả hợp đồng API (`alpha=0.1, gamma=0.9, epsilon=0.2`), chưa có mã nguồn cài đặt chính thức từ N2. Sau khi N2 hoàn thiện và merge `qlearn.py`, cần rà soát lại xem thuật toán Q-Learning độc lập có dùng cơ chế khởi tạo bảng Q đặc biệt, giảm dần $\epsilon$ (_epsilon decay_), hay xử lý trạng thái kết thúc khác với mô tả trên hay không để bổ sung vào mục 2.2 (hoặc Mục 3).
+- **Chính sách cân bằng Khám phá – Khai thác:** Để tránh kẹt sớm ở các nhánh nông, tác tử áp dụng chiến lược **$\epsilon$-greedy** (Sutton & Barto 2018): tại trạng thái $s_t$, tác tử chọn ngẫu nhiên một hành động hợp lệ trong $A(s_t)$ với xác suất $\epsilon$ (khám phá, mặc định $\epsilon = 0.2$) và chọn hành động tối đa hóa $Q(s_t, a)$ với xác suất $1 - \epsilon$ (khai thác, phá hòa ngẫu nhiên), đồng bộ xuyên suốt giữa `Q-Learning` độc lập và `Q-GA`.
 
 #### 2.3. Thuật toán Di truyền (Genetic Algorithms)
 
@@ -73,7 +71,7 @@ Phần này trình bày ba nền tảng lý thuyết cốt lõi làm cơ sở ch
 | $B$                                 | Ngân sách tương tác tối đa (tổng số lần gọi `env.step()`)          | $B = 3.000$ bước                                       |
 | $\text{SC}, \text{TC}, \text{TPC}$  | Độ bao phủ trạng thái, chuyển tiếp và cặp chuyển tiếp (%)          | Thang `0.0 – 100.0`                                    |
 | $\text{MS}$                         | Điểm đột biến (_Mutation Score_, %)                                | Chấm bởi `src/mutation.py`                             |
-| $Q(s, a), \alpha, \gamma, \epsilon$ | Giá trị Q, tốc độ học, hệ số chiết khấu, xác suất khám phá         | Mặc định $\alpha = 0.1, \gamma = 0.9, \epsilon = 0.2$  |
+| $Q(s, a), q_{\text{init}}, \alpha, \gamma, \epsilon$ | Giá trị Q, khởi tạo lạc quan, tốc độ học, chiết khấu, khám phá | Mặc định $q_{\text{init}} = 2.0, \alpha = 0.5, \gamma = 0.9, \epsilon = 0.2$ |
 | $r_t$                               | Phần thưởng môi trường trả về tại bước $t$                         | `+1.0` (cạnh mới), `+0.5` (cặp mới), `-0.05` (lặp/lỗi) |
 | $P(t), N, f(x)$                     | Quần thể GA ở thế hệ $t$, kích thước quần thể và hàm thích nghi    | $N = 20$ (`pop_size`)                                  |
 | $k_{\text{tour}}, p_c, p_m, E$      | Kích thước đấu loại, xác suất lai ghép, đột biến, số lượng Elite   | $k_{\text{tour}} = 3, p_c = 0.8, p_m = 0.2, E = 2$     |
@@ -125,11 +123,9 @@ This section introduces the three foundational pillars underlying automated test
 
 - **Q-Value Update Rule:** **Q-Learning** (Watkins & Dayan 1992) is a model-free algorithm that learns an action-value table $Q(s, a)$ through interaction tuples $(s_t, a_t, r_{t+1}, s_{t+1})$ using the Bellman update:
   $$Q(s_t, a_t) \leftarrow Q(s_t, a_t) + \alpha \left[ r_{t+1} + \gamma \max_{a \in A(s_{t+1})} Q(s_{t+1}, a) - Q(s_t, a_t) \right]$$
-  where $\alpha \in (0, 1]$ is the learning rate (default $\alpha = 0.1$) and $\gamma \in [0, 1)$ is the discount factor (default $\gamma = 0.9$).
+  where $\alpha \in (0, 1]$ is the learning rate (default $\alpha = 0.5$) and $\gamma \in [0, 1)$ is the discount factor (default $\gamma = 0.9$), paired with optimistic initialization $Q_0(s, a) = q_{\text{init}} = 2.0$ (Sutton & Barto 2018).
 
-- **Exploration–Exploitation Policy:** To prevent premature convergence on shallow branches, the agent employs an **$\epsilon$-greedy** policy (Sutton & Barto 2018): at state $s_t$, it selects a valid action from $A(s_t)$ uniformly at random with probability $\epsilon$ (exploration, default $\epsilon = 0.2$), and selects an action maximizing $Q(s_t, a)$ with probability $1 - \epsilon$ (exploitation, breaking ties uniformly at random).
-
-> **[NOTE — To be finalized after N2 completes `src/algos/qlearn.py`]:** Currently `src/algos/qlearn.py` only contains a stub docstring and the API contract (`alpha=0.1, gamma=0.9, epsilon=0.2`). Once N2 merges the full implementation in Sprint 2, verify whether standalone Q-Learning uses any specific Q-table initialization, $\epsilon$-decay schedule, or episode termination rule and update Section 2.2 (or Section 3) accordingly.
+- **Exploration–Exploitation Policy:** To prevent premature convergence on shallow branches, the agent employs an **$\epsilon$-greedy** policy (Sutton & Barto 2018): at state $s_t$, it selects a valid action from $A(s_t)$ uniformly at random with probability $\epsilon$ (exploration, default $\epsilon = 0.2$), and selects an action maximizing $Q(s_t, a)$ with probability $1 - \epsilon$ (exploitation, breaking ties uniformly at random), synchronized across standalone `Q-Learning` and `Q-GA`.
 
 #### 2.3. Genetic Algorithms
 
@@ -161,7 +157,7 @@ This section introduces the three foundational pillars underlying automated test
 | $B$                                 | Total interaction budget (`env.step()` calls)                      | $B = 3,000$ steps                                              |
 | $\text{SC}, \text{TC}, \text{TPC}$  | State, Transition, and Transition-Pair Coverage (%)                | Range `0.0 – 100.0`                                            |
 | $\text{MS}$                         | Mutation Score (%)                                                 | Computed by `src/mutation.py`                                  |
-| $Q(s, a), \alpha, \gamma, \epsilon$ | Action-value table, learning rate, discount, exploration rate      | Defaults $\alpha = 0.1, \gamma = 0.9, \epsilon = 0.2$          |
+| $Q(s, a), q_{\text{init}}, \alpha, \gamma, \epsilon$ | Action-value table, optimistic init, learning rate, discount, exploration | Defaults $q_{\text{init}} = 2.0, \alpha = 0.5, \gamma = 0.9, \epsilon = 0.2$ |
 | $r_t$                               | Step reward returned by `Environment`                              | `+1.0` (new edge), `+0.5` (new pair), `-0.05` (repeat/invalid) |
 | $P(t), N, f(x)$                     | GA population at generation $t$, population size, fitness function | $N = 20$ (`pop_size`)                                          |
 | $k_{\text{tour}}, p_c, p_m, E$      | Tournament size, crossover rate, mutation rate, elite count        | $k_{\text{tour}} = 3, p_c = 0.8, p_m = 0.2, E = 2$             |
