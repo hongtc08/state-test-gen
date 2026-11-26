@@ -167,7 +167,7 @@ Câu hỏi nghiên cứu **RQ3** nhằm định lượng đóng góp độc lậ
 | **Q-GA Full** | 20% Pha 1 ($600$) + 80% Pha 2 ($2{,}400$) | **Có** | **Có** (từ bảng $Q$ Pha 1) | **Có** | Phương pháp đề xuất hoàn chỉnh (RQ1, RQ2, RQ3) |
 
 ### Các giả thuyết kiểm chứng theo cặp
-Trên 30 hạt giống ngẫu nhiên độc lập (từ $1$ đến $30$) và kiểm định phi tham số Mann–Whitney U ($p < 0.05$), thiết kế RQ3 kiểm chứng 4 cặp giả thuyết sau:
+Trên 4 mô hình benchmark chính thức từ Automata Wiki (`TCP_Windows8_Client`, `GnuTLS_3.3.8_client_full`, `ActiveMQ__two_client_will_retain`, `Dropbear-v2020.81`) với 30 hạt giống ngẫu nhiên độc lập (từ $1$ đến $30$) và kiểm định phi tham số Mann–Whitney U ($p < 0.05$), thiết kế RQ3 kiểm chứng 4 cặp giả thuyết sau:
 - **$H_1$ (`Q-GA-Seed` vs. `Pure GA`):** Việc gieo hạt quần thể bằng Pha 1 `Q-Seeding` giúp giảm hiện tượng khởi động nguội (*cold-start*), cải thiện tốc độ hội tụ (số bước đạt độ bao phủ tối đa) và độ bao phủ so với GA khởi tạo ngẫu nhiên.
 - **$H_2$ (`Q-GA-Mut` vs. `Pure GA`):** Cơ chế `Q-Guided Mutation` kết hợp cập nhật bảng $Q$ trực tuyến ngay trong Pha 2 giúp đột biến và sửa lỗi động né tránh bẫy reset, nâng cao độ bao phủ cặp chuyển tiếp và điểm đột biến ngay cả khi không có Pha 1.
 - **$H_3$ (`Q-GA Full` vs. `Q-GA-Seed` và `Q-GA-Mut`):** Kết hợp đồng thời cả hai thành phần tạo ra hiệu ứng cộng hưởng, vượt trội từng biến thể đơn lẻ cả về độ bao phủ cặp chuyển tiếp lẫn điểm đột biến ổn định.
@@ -179,11 +179,11 @@ Trên 30 hạt giống ngẫu nhiên độc lập (từ $1$ đến $30$) và ki�
 |---|---|---|---|
 | $B$ | Ngân sách bước tương tác tối đa | $3{,}000$ bước | Cố định toàn thực nghiệm |
 | $K$ | Độ dài tối đa mỗi ca kiểm thử | $20$ bước/episode | Cố định toàn thực nghiệm |
-| $\rho$ | Tỷ lệ ngân sách Pha 1 (`Q-Seeding`) | $0.2$ (20% Pha 1 / 80% Pha 2) | Cố định toàn thực nghiệm |
-| $N$ | Kích thước quần thể GA | $20$ cá thể | Giá trị mặc định *(hiệu chỉnh qua thực nghiệm sơ bộ)* |
-| $k_{\text{tour}}$ | Kích thước đấu loại (*Tournament Selection*) | $3$ cá thể | Giá trị mặc định *(hiệu chỉnh qua thực nghiệm sơ bộ)* |
-| $p_c$ | Xác suất lai ghép một điểm cắt | $0.8$ | Giá trị mặc định *(hiệu chỉnh qua thực nghiệm sơ bộ)* |
-| $p_m$ | Xác suất đột biến trên cá thể con | $0.2$ | Giá trị mặc định *(hiệu chỉnh qua thực nghiệm sơ bộ)* |
-| $N_e$ | Số cá thể ưu tú (*Elitism*) | $2$ cá thể | Giá trị mặc định *(hiệu chỉnh qua thực nghiệm sơ bộ)* |
-| $\alpha, \gamma, \epsilon$ | Tốc độ học, hệ số chiết khấu và tỷ lệ khám phá Q-Learning | $0.1$, $0.9$, $0.2$ | Cố định theo cấu hình Q-Learning |
-| $\epsilon_{\text{rep}}$ | Xác suất khám phá trong Sửa lỗi động định hướng bảng $Q$ | $0.2$ | Giá trị mặc định *(hiệu chỉnh qua thực nghiệm sơ bộ)* |
+| $\rho$ | Tỷ lệ ngân sách Pha 1 (`Q-Seeding`) | $0.2$ (20% Pha 1 / 80% Pha 2) | Đã chốt qua thực nghiệm sơ bộ (5 seeds) |
+| $N$ | Kích thước quần thể GA | $20$ cá thể | Đã chốt qua thực nghiệm sơ bộ (5 seeds) |
+| $k_{\text{tour}}$ | Kích thước đấu loại (*Tournament Selection*) | $3$ cá thể | Đã chốt qua thực nghiệm sơ bộ (5 seeds) |
+| $p_c$ | Xác suất lai ghép một điểm cắt | $0.8$ | Đã chốt qua thực nghiệm sơ bộ (5 seeds) |
+| $p_m$ | Xác suất đột biến trên cá thể con | $0.2$ | Đã chốt qua thực nghiệm sơ bộ (5 seeds) |
+| $N_e$ | Số cá thể ưu tú (*Elitism*) | $2$ cá thể | Đã chốt qua thực nghiệm sơ bộ (5 seeds) |
+| $\alpha, \gamma, \epsilon$ | Tốc độ học, hệ số chiết khấu và tỷ lệ khám phá Q-Learning | $0.1$, $0.9$, $0.2$ | Đồng bộ với cấu hình Q-Learning (N2) |
+| $\epsilon_{\text{rep}}$ | Xác suất khám phá trong Sửa lỗi động định hướng bảng $Q$ | $0.2$ | Đã chốt qua thực nghiệm sơ bộ (5 seeds) |
