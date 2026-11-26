@@ -42,7 +42,7 @@ Mỗi thuật ngữ được thống nhất cách gọi tiếng Anh, tiếng Vi�
 
 | Thuật ngữ (Tiếng Anh) | Thuật ngữ (Tiếng Việt) | Giải thích ngắn gọn của nhóm | Người phụ trách |
 |-----------------------|------------------------|------------------------------|-----------------|
-| System Under Test (SUT) | Hệ thống được kiểm thử | Module thực thi mô hình FSM từ JSON trên từng test case để xuất chuỗi trạng thái đầu ra (`trace`), ghi `"INVALID"` nếu sự kiện không hợp lệ. | N4 |
+| System Under Test (SUT) | Hệ thống được kiểm thử | Module thực thi mô hình FSM từ JSON trên từng test case để xuất vết đầu ra (`trace` theo nhãn `"output"` Mealy của chuyển tiếp, fallback về trạng thái đích nếu không có `"output"`), giữ nguyên trạng thái và ghi `"INVALID"` nếu sự kiện không hợp lệ. | N4 |
 | Mutant | Bản đột biến (nhân bản có lỗi) | Bản sao của mô hình FSM gốc đã bị cố ý cài một lỗi nhỏ thông qua một toán tử đột biến. | N4 |
 | Mutation Operator | Toán tử đột biến | Quy tắc tạo mutant trên FSM: đổi đích (`change_target`), xóa transition (`delete_transition`), đổi sự kiện (`change_event`), thêm transition (`add_transition`). | N4 |
 | Equivalent Mutant | Mutant tương đương | Mutant bị sửa cấu trúc nhưng hành vi đầu ra giống hệt máy gốc trên mọi chuỗi sự kiện hợp lệ (không test nào giết được), cần loại khỏi mẫu số. | N4 |
@@ -50,4 +50,4 @@ Mỗi thuật ngữ được thống nhất cách gọi tiếng Anh, tiếng Vi�
 | Mutation Score | Điểm đột biến | Tỷ lệ phần trăm số mutant bị giết trên tổng số mutant hợp lệ (đã loại equivalent mutant). | N4 |
 | Step Budget (`B`) | Ngân sách bước chạy | Tổng số lần gọi `env.step()` tối đa cấp cho mỗi lần chạy (chốt $B = 3.000$ bước) để so sánh công bằng giữa các thuật toán. | N3, N4 |
 | Random Seed | Hạt giống ngẫu nhiên | Số nguyên (`1` đến `30`) cố định bộ sinh ngẫu nhiên giúp lặp lại thí nghiệm 30 lần độc lập để phân tích thống kê. | N4 |
-| Mann-Whitney U Test | Kiểm định Mann-Whitney U | Kiểm định phi tham số trên 30 seeds để xác định sự khác biệt giữa hai thuật toán có ý nghĩa thống kê ($p < 0.05$) hay do ngẫu nhiên. | N4 |
+| Mann-Whitney U Test & Vargha-Delaney $\hat{A}_{12}$ | Kiểm định Mann-Whitney U & Kích thước hiệu ứng $\hat{A}_{12}$ | Kiểm định phi tham số hai phía ($\alpha = 0.05$) trên 30 seeds để xác định sự khác biệt có ý nghĩa thống kê, kết hợp $\hat{A}_{12} = U_1 / (n_1 n_2)$ đo xác suất một thuật toán vượt trội thuật toán đối chứng. | N4 |

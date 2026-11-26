@@ -28,7 +28,7 @@ state-test-gen/
 ├── results/                # File CSV kết quả thực nghiệm (convergence.csv, summary.csv) và biểu đồ
 ├── analysis/               # [N4] Script phân tích thống kê (Mann-Whitney U) và vẽ biểu đồ
 │   ├── stats_demo.py       # [N4] Minh họa kiểm định thống kê 30 seeds & Mann-Whitney U
-│   └── analyze_results.py  # [N4] Phân tích tổng hợp CSV, kiểm định Mann-Whitney U và xuất 2 biểu đồ IEEE (300 DPI)
+│   └── analyze_results.py  # [N4] Phân tích tổng hợp CSV, kiểm định Mann-Whitney U + A12 và xuất 2 biểu đồ IEEE (300 DPI)
 ├── paper/                  # Bản thảo bài báo, bảng thuật ngữ (glossary.md), trích dẫn (references.bib)
 │   └── evaluation_protocol_n4.md  # [N4] Nháp giao thức đánh giá SUT, Mutation & Thống kê
 └── tests/                  # Kiểm thử tự động với pytest / unittest
@@ -57,7 +57,7 @@ python src/run.py --system login --algo all --seeds 1-3 --budget 300
 # Chạy toàn bộ 4 benchmark Automata Wiki x 6 thuật toán x 30 seeds (B=3000)
 python src/run.py --system official --algo all --seeds 1-30 --budget 3000
 
-# Phân tích CSV, chạy Mann-Whitney U và xuất 2 biểu đồ 300 DPI vào results/plots/
+# Phân tích CSV, chạy Mann-Whitney U (+ Vargha-Delaney A12) và xuất 2 biểu đồ 300 DPI vào results/plots/
 python analysis/analyze_results.py
 
 # Chạy demo thống kê 30 seeds & Mann-Whitney U

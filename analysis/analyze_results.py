@@ -73,6 +73,8 @@ STAT_TEST_METRICS: tuple[str, ...] = (
     "mutation_score",
 )
 
+LOWER_IS_BETTER_METRICS: frozenset[str] = frozenset({"steps_to_max_cov", "suite_size"})
+
 STAT_COMPARISON_PAIRS: tuple[tuple[str, str], ...] = (
     ("q_ga", "random_walk"),
     ("q_ga", "ga"),
@@ -139,7 +141,7 @@ _FONT_5X7: dict[str, tuple[int, ...]] = {
     "d": (0x01, 0x01, 0x0D, 0x13, 0x11, 0x11, 0x0F),
     "e": (0x00, 0x00, 0x0E, 0x11, 0x1F, 0x10, 0x0E),
     "f": (0x06, 0x09, 0x08, 0x1C, 0x08, 0x08, 0x08),
-    "g": (0x00, 0x00, 0x0F, 0x11, 0x0F, 0x01, 0x0E),
+    "g": (0x00, 0x0F, 0x11, 0x11, 0x0F, 0x01, 0x0E),
     "h": (0x10, 0x10, 0x16, 0x19, 0x11, 0x11, 0x11),
     "i": (0x04, 0x00, 0x0C, 0x04, 0x04, 0x04, 0x0E),
     "j": (0x02, 0x00, 0x06, 0x02, 0x02, 0x12, 0x0C),
@@ -148,7 +150,7 @@ _FONT_5X7: dict[str, tuple[int, ...]] = {
     "m": (0x00, 0x00, 0x1A, 0x15, 0x15, 0x11, 0x11),
     "n": (0x00, 0x00, 0x16, 0x19, 0x11, 0x11, 0x11),
     "o": (0x00, 0x00, 0x0E, 0x11, 0x11, 0x11, 0x0E),
-    "p": (0x00, 0x00, 0x1E, 0x11, 0x1E, 0x10, 0x10),
+    "p": (0x00, 0x1E, 0x11, 0x11, 0x1E, 0x10, 0x10),
     "q": (0x00, 0x00, 0x0F, 0x11, 0x0F, 0x01, 0x01),
     "r": (0x00, 0x00, 0x16, 0x19, 0x10, 0x10, 0x10),
     "s": (0x00, 0x00, 0x0F, 0x10, 0x0E, 0x01, 0x1E),
@@ -299,13 +301,32 @@ def compute_mannwhitney_table(
                 mean_a, std_a = _mean_std(vals_a)
                 mean_b, std_b = _mean_std(vals_b)
                 u_stat, p_val = mannwhitney_u_test(vals_a, vals_b)
+                a12 = u_stat / (len(vals_a) * len(vals_b))
                 sig = p_val < alpha
                 if not sig:
                     winner = "tie"
-                elif metric == "steps_to_max_cov":
-                    winner = algo_a if mean_a < mean_b else algo_b
+                elif metric in LOWER_IS_BETTER_METRICS:
+                    if a12 < 0.5 - 1e-12:
+                        winner = algo_a
+                    elif a12 > 0.5 + 1e-12:
+                        winner = algo_b
+                    elif mean_a < mean_b:
+                        winner = algo_a
+                    elif mean_a > mean_b:
+                        winner = algo_b
+                    else:
+                        winner = "tie"
                 else:
-                    winner = algo_a if mean_a > mean_b else algo_b
+                    if a12 > 0.5 + 1e-12:
+                        winner = algo_a
+                    elif a12 < 0.5 - 1e-12:
+                        winner = algo_b
+                    elif mean_a > mean_b:
+                        winner = algo_a
+                    elif mean_a < mean_b:
+                        winner = algo_b
+                    else:
+                        winner = "tie"
 
                 results.append(
                     {
@@ -322,6 +343,7 @@ def compute_mannwhitney_table(
                         "diff_mean": round(mean_a - mean_b, 2),
                         "u_stat": round(u_stat, 2),
                         "p_value": round(p_val, 6),
+                        "a12": round(a12, 4),
                         "significant": str(sig),
                         "winner": winner,
                     }
@@ -870,6 +892,22 @@ def _render_boxplot_fallback(
                 f'y2="{y_med:.1f}" stroke="#111111" stroke-width="2.4"/>'
             )
 
+            # Outliers (fliers beyond 1.5 * IQR whiskers)
+            for out_v in vals:
+                if out_v < lo_w or out_v > hi_w:
+                    y_out = py + panel_h - (out_v / 100.0) * panel_h
+                    canvas.fill_rect(
+                        round(cx) - 2,
+                        round(y_out) - 2,
+                        round(cx) + 2,
+                        round(y_out) + 2,
+                        col,
+                    )
+                    svg.append(
+                        f'<circle cx="{cx:.1f}" cy="{y_out:.1f}" r="2.8" '
+                        f'fill="none" stroke="{hex_c}" stroke-width="1.3"/>'
+                    )
+
         canvas.draw_text(px + panel_w / 2, py + panel_h + 52, "Test Generation Algorithm", scale=2, anchor="tc")
         svg.append(
             f'<text x="{px + panel_w / 2}" y="{py + panel_h + 58}" text-anchor="middle" '
@@ -909,12 +947,19 @@ def generate_plots(
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt  # type: ignore[import-not-found]
 
-        plt.rcParams.update({"font.family": "serif", "font.size": 8})
+        plt.rcParams.update(
+            {
+                "font.family": "serif",
+                "font.serif": ["Times New Roman", "DejaVu Serif"],
+                "font.size": 8,
+            }
+        )
 
         # 1. Convergence Curve (2 hàng: Transition Coverage & Transition-Pair Coverage)
         n_cols = max(1, len(systems))
         fig, axes = plt.subplots(2, n_cols, figsize=(3.4 * n_cols, 4.6), squeeze=False, sharey=True)
         all_algos = _ordered_algos([a for (_, a) in series])
+        legend_map: dict[str, Any] = {}
         for c_idx, sys_name in enumerate(systems):
             for r_idx, (y_lbl, mean_i, std_i) in enumerate(
                 [("Transition Coverage (%)", 1, 2), ("Transition-Pair Coverage (%)", 3, 4)]
@@ -929,8 +974,9 @@ def generate_plots(
                     lo = [max(0.0, p[mean_i] - p[std_i]) for p in pts]
                     hi = [min(100.0, p[mean_i] + p[std_i]) for p in pts]
                     col = tuple(c / 255.0 for c in ALGO_COLORS.get(algo, (50, 50, 50)))
-                    lbl = ALGO_LABELS.get(algo, algo) if (r_idx == 0 and c_idx == 0) else None
-                    ax.plot(xs, ys, label=lbl, color=col, linewidth=1.5)
+                    (line,) = ax.plot(xs, ys, color=col, linewidth=1.5)
+                    if algo not in legend_map:
+                        legend_map[algo] = line
                     ax.fill_between(xs, lo, hi, color=col, alpha=0.15)
                 if r_idx == 0:
                     ax.set_title(sys_name, fontsize=9, fontweight="bold")
@@ -941,10 +987,15 @@ def generate_plots(
                 ax.set_ylim(0, 102)
                 ax.grid(True, linestyle="--", alpha=0.4)
 
-        handles, labels = axes[0][0].get_legend_handles_labels()
+        handles = [legend_map[a] for a in all_algos if a in legend_map]
+        labels = [ALGO_LABELS.get(a, a) for a in all_algos if a in legend_map]
         if handles:
-            fig.legend(handles, labels, loc="upper center", ncol=len(handles), frameon=False, fontsize=8)
-        fig.tight_layout(rect=(0.0, 0.0, 1.0, 0.92))
+            ncol = min(len(handles), 3 if n_cols == 1 else 6)
+            fig.legend(handles, labels, loc="upper center", ncol=ncol, frameon=False, fontsize=8)
+            top_rect = 0.88 if len(handles) > ncol else 0.92
+        else:
+            top_rect = 0.96
+        fig.tight_layout(rect=(0.0, 0.0, 1.0, top_rect))
         fig.savefig(conv_png, dpi=300)
         fig.savefig(conv_svg)
         plt.close(fig)
@@ -961,7 +1012,14 @@ def generate_plots(
         for c_idx, sys_name in enumerate(systems):
             ax = axes2[0][c_idx]
             data = [grouped.get((sys_name, a), [0.0]) for a in algos]
-            bp = ax.boxplot(data, patch_artist=True, tick_labels=[ALGO_LABELS.get(a, a) for a in algos])
+            bp = ax.boxplot(data, patch_artist=True)
+            ax.set_xticks(range(1, len(algos) + 1))
+            ax.set_xticklabels(
+                [ALGO_LABELS.get(a, a) for a in algos],
+                rotation=22,
+                ha="right",
+                fontsize=7,
+            )
             for patch, algo in zip(bp["boxes"], algos):
                 col = tuple(c / 255.0 for c in ALGO_COLORS.get(algo, (50, 50, 50)))
                 patch.set_facecolor((*col, 0.35))
@@ -970,7 +1028,6 @@ def generate_plots(
             if c_idx == 0:
                 ax.set_ylabel("Mutation Score (%)", fontsize=8)
             ax.set_xlabel("Test Generation Algorithm", fontsize=8)
-            ax.tick_params(axis="x", rotation=22, labelsize=7)
             ax.set_ylim(0, 105)
             ax.grid(True, axis="y", linestyle="--", alpha=0.4)
 

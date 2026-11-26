@@ -204,6 +204,15 @@ def parse_seeds(seeds_spec: str) -> list[int]:
     return seeds
 
 
+def _validate_run_params(budget: int, max_steps_per_ep: int, log_interval: int) -> None:
+    if budget <= 0:
+        raise ValueError(f"Tham số budget phải > 0, nhận được: {budget}.")
+    if max_steps_per_ep <= 0:
+        raise ValueError(f"Tham số max_steps_per_ep phải > 0, nhận được: {max_steps_per_ep}.")
+    if log_interval <= 0:
+        raise ValueError(f"Tham số log_interval phải > 0, nhận được: {log_interval}.")
+
+
 def run_single_experiment(
     model_path: str | Path,
     algo: str,
@@ -217,6 +226,7 @@ def run_single_experiment(
     filter_equivalent: bool = True,
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """Chạy 1 cấu hình `(system, algo, seed)` trên `Environment` độc lập và trả về log."""
+    _validate_run_params(budget, max_steps_per_ep, log_interval)
     canonical_algo = ALGO_ALIASES.get(algo.lower(), algo.lower())
     if canonical_algo not in ALGO_RUNNERS:
         raise ValueError(f"Thuật toán không hỗ trợ: '{algo}'.")
@@ -315,8 +325,15 @@ def run_experiments(
     verbose: bool = True,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Điều phối chạy thực nghiệm hàng loạt và ghi ra 2 file CSV kết quả."""
+    _validate_run_params(budget, max_steps_per_ep, log_interval)
     all_summary_rows: list[dict[str, Any]] = []
     all_convergence_rows: list[dict[str, Any]] = []
+
+    if not append:
+        if convergence_csv is not None:
+            _write_csv_rows(convergence_csv, CONVERGENCE_HEADER, [], append=False)
+        if summary_csv is not None:
+            _write_csv_rows(summary_csv, SUMMARY_HEADER, [], append=False)
 
     total_runs = len(systems) * len(algos) * len(seeds)
     run_idx = 0
@@ -357,6 +374,11 @@ def run_experiments(
                 all_summary_rows.append(summary_row)
                 all_convergence_rows.extend(conv_rows)
 
+                if convergence_csv is not None:
+                    _write_csv_rows(convergence_csv, CONVERGENCE_HEADER, conv_rows, append=True)
+                if summary_csv is not None:
+                    _write_csv_rows(summary_csv, SUMMARY_HEADER, [summary_row], append=True)
+
                 if verbose:
                     print(
                         f"  [{run_idx:>3}/{total_runs}] {sys_name} | {algo:<11} | seed={seed:<2} "
@@ -366,11 +388,6 @@ def run_experiments(
                         f"| suite={summary_row['suite_size']:<4} "
                         f"| {summary_row['runtime_sec']:.3f}s"
                     )
-
-    if convergence_csv is not None:
-        _write_csv_rows(convergence_csv, CONVERGENCE_HEADER, all_convergence_rows, append=append)
-    if summary_csv is not None:
-        _write_csv_rows(summary_csv, SUMMARY_HEADER, all_summary_rows, append=append)
 
     return all_summary_rows, all_convergence_rows
 
