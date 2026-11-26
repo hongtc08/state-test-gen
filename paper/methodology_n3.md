@@ -76,12 +76,12 @@ Tại mỗi thế hệ $g$, quần thể mới $P_{g+1}$ kích thước $N$ đư
    - Trong `Pure GA` và `Q-GA-Seed`, hành động mới được chọn ngẫu nhiên $a'_i \sim \mathcal{U}(A'(s))$.
    - Trong `Q-GA` và `Q-GA-Mut`, hành động mới được chọn **tham lam theo bảng $Q$** (phá hòa ngẫu nhiên):
      $$a'_i \sim \mathcal{U}\!\left(\arg\max_{a \in A'(s)} Q(s, a)\right)$$
-     trong đó mọi cặp $(s, a)$ chưa xuất hiện trong bảng $Q$ mang giá trị mặc định $Q(s, a) = 0.0$. Sau khi gán $a_{\text{child}, i} \leftarrow a'_i$, phần hậu tố sau $i$ bị cắt bỏ ($\mathbf{a}_{\text{child}} \leftarrow \mathbf{a}_{\text{child}}[0:i+1]$) để cơ chế Dynamic Repair mở rộng tiếp phần đuôi hợp lệ mới khi đánh giá.
+     trong đó mọi cặp $(s, a)$ chưa xuất hiện trong bảng $Q$ mang giá trị khởi tạo lạc quan mặc định $Q(s, a) = q_{\text{init}} = 2.0$. Sau khi gán $a_{\text{child}, i} \leftarrow a'_i$, phần hậu tố sau $i$ bị cắt bỏ ($\mathbf{a}_{\text{child}} \leftarrow \mathbf{a}_{\text{child}}[0:i+1]$) để cơ chế Dynamic Repair mở rộng tiếp phần đuôi hợp lệ mới khi đánh giá.
    - Song song đó, tại mỗi bước tương tác $(s_t, a_t, r_t, s_{t+1})$ trong quá trình đánh giá cá thể của `Q-GA` và `Q-GA-Mut`, bảng $Q$ tiếp tục được cập nhật trực tuyến (*Online Q-update*) theo phương trình Bellman:
      $$Q(s_t, a_t) \leftarrow Q(s_t, a_t) + \alpha \left[ r_t + \gamma \max_{a' \in A(s_{t+1})} Q(s_{t+1}, a') - Q(s_t, a_t) \right]$$
-     với $\alpha = 0.1$ và $\gamma = 0.9$.
+     với $\alpha = 0.5$, $\gamma = 0.9$ và quy ước tra cứu mặc định $q_{\text{init}} = 2.0$ (biên $0.0$ khi $A(s_{t+1}) = \emptyset$).
 
-**Trực giác kỹ thuật:** Do các hành động lặp lại và các nhánh bẫy quay lui (*reset trap*) nhanh chóng tích lũy phần thưởng âm ($-0.05$) nên giá trị $Q(s, a)$ của chúng giảm xuống âm; ngược lại, các hành động chưa từng thử giữ mức $0.0$ và các nhánh sâu dẫn tới chuyển tiếp/cặp chuyển tiếp mới mang giá trị dương. Khi đột biến chọn tham lam $\arg\max_{a \in A'(s)} Q(s, a)$, quá trình tìm kiếm tự động né tránh các bẫy reset đã biết và ưu tiên rẽ sang nhánh chưa khám phá ở độ sâu lớn, trong khi thành phần $\epsilon_{\text{rep}}$-greedy ($\epsilon_{\text{rep}} = 0.2$) của Dynamic Repair duy trì đa dạng khám phá cho phần hậu tố.
+**Trực giác kỹ thuật:** Nhờ cơ chế Khởi tạo lạc quan ($q_{\text{init}} = 2.0$, $\alpha = 0.5$), các hành động chưa từng thử giữ mức trần cao $2.0$, trong khi các hành động lặp lại và các nhánh bẫy quay lui (*reset trap*) sau khi cạn thưởng một lần nhanh chóng suy giảm xuống dưới mức $2.0$. Khi đột biến chọn tham lam $\arg\max_{a \in A'(s)} Q(s, a)$, quá trình tìm kiếm tự động né tránh các bẫy reset đã biết và ưu tiên rẽ sang nhánh chưa khám phá ở độ sâu lớn, trong khi thành phần $\epsilon_{\text{rep}}$-greedy ($\epsilon_{\text{rep}} = 0.2$) của Dynamic Repair duy trì đa dạng khám phá cho phần hậu tố.
 
 ### Algorithm 2: Q-Learning Guided Genetic Algorithm (`Q-GA`)
 
@@ -91,14 +91,14 @@ Algorithm 2: Q-Learning Guided Genetic Algorithm (Q-GA)
 Input : Deterministic FSM environment M = (S, E, delta, s0) with step budget B,
         max episode length K, seeding ratio rho, population size N,
         tournament size k_tour, crossover rate p_c, mutation rate p_m,
-        elite size N_e, Q-learning hyperparameters (alpha, gamma, epsilon),
+        elite size N_e, Q-learning hyperparameters (alpha, gamma, epsilon, q_init),
         ablation flags (use_q_seeding, use_q_mutation).
 Output: Automatically collected test suite TS.
 
  1: B_avail <- B - total_steps
  2: if use_q_seeding = True then
  3:     B_1 <- min(B_avail, max(1, floor(rho * B_avail)))
- 4:     (Q, E_raw) <- RunPhase1_QLearning(M, B_1, alpha, gamma, epsilon)  // Algorithm 1
+ 4:     (Q, E_raw) <- RunPhase1_QLearning(M, B_1, alpha, gamma, epsilon, q_init) // Algorithm 1
  5:     E_seed <- SelectTopRanked(E_raw U NewSuiteCases, N)               // by (|U|, R_ep, |a|)
  6:     P <- { ReconstructStatic(seq, delta) : seq in E_seed }            // 0 env steps
  7: else
@@ -185,5 +185,5 @@ Trên 30 hạt giống ngẫu nhiên độc lập (từ $1$ đến $30$) và ki�
 | $p_c$ | Xác suất lai ghép một điểm cắt | $0.8$ | Giá trị mặc định *(hiệu chỉnh qua thực nghiệm sơ bộ)* |
 | $p_m$ | Xác suất đột biến trên cá thể con | $0.2$ | Giá trị mặc định *(hiệu chỉnh qua thực nghiệm sơ bộ)* |
 | $N_e$ | Số cá thể ưu tú (*Elitism*) | $2$ cá thể | Giá trị mặc định *(hiệu chỉnh qua thực nghiệm sơ bộ)* |
-| $\alpha, \gamma, \epsilon$ | Tốc độ học, hệ số chiết khấu và tỷ lệ khám phá Q-Learning | $0.1$, $0.9$, $0.2$ | Cố định theo cấu hình Q-Learning |
+| $\alpha, \gamma, \epsilon, q_{\text{init}}$ | Tốc độ học, hệ số chiết khấu, tỷ lệ khám phá và khởi tạo lạc quan Q-Learning | $0.5$, $0.9$, $0.2$, $2.0$ | Đã chốt đồng bộ qua thực nghiệm sơ bộ |
 | $\epsilon_{\text{rep}}$ | Xác suất khám phá trong Sửa lỗi động định hướng bảng $Q$ | $0.2$ | Giá trị mặc định *(hiệu chỉnh qua thực nghiệm sơ bộ)* |
