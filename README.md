@@ -21,7 +21,7 @@ state-test-gen/
 │   ├── sut.py              # [N4] Hệ thống thử nghiệm (SUT) chạy máy trạng thái & mutant
 │   ├── mutation.py         # [N4] Sinh mutant (4 toán tử) và tính mutation score
 │   └── run.py              # [N4] Runner chạy thực nghiệm 30 seeds, xuất CSV
-├── models/                 # [N1] Các mô hình máy trạng thái JSON (4 benchmark chính: TCP_Windows8_Client, ActiveMQ, GnuTLS_3.3.8_client_full, Dropbear-v2020.81; và mô hình test nội bộ)
+├── models/                 # [N1] Các mô hình máy trạng thái JSON (6 mô hình đánh giá chính: 4 Complete Mealy từ Automata Wiki + 2 Partial Mealy từ Q_Graph/Partial.txt [QGraph_Partial_S64_I5_id83, QGraph_Partial_S128_I4_id48]; và mô hình test nội bộ)
 ├── raw_dot/                # [N1] File nguồn Graphviz (.dot) tải từ Automata Wiki
 ├── scripts/                # [N1] Công cụ tiện ích
 │   └── dot_to_json.py      # [N1] Chuyển đổi .dot (Mealy/DFA) sang JSON chuẩn
@@ -145,14 +145,18 @@ class Environment:
    ```
 
 ### 4.5. Mô hình & Công cụ đã hoàn thành của N1
-- **4 mô hình benchmark chính thức dùng cho thực nghiệm bài báo** *(tải từ Automata Wiki, thuộc 4 giao thức thực tế khác nhau ở dải quy mô `13–21` trạng thái / `130–252` chuyển tiếp phù hợp với ngân sách $B = 3.000$)*:
+- **6 mô hình dùng cho thực nghiệm chính** *(gồm 4 Complete Mealy công nghiệp từ Automata Wiki + 2 Partial Mealy lấy từ bộ dữ liệu `Partial.txt` [`Q_Graph`] theo Hướng C Sprint 3 — không bị bão hòa ở ngân sách $B = 3.000$ và dùng chung Mealy output oracle)*:
 
-  | File mô hình | File nguồn `.dot` | States | Transitions | Transition-Pairs | Đặc điểm cấu trúc |
-  |---|---|---:|---:|---:|---|
-  | `models/TCP_Windows8_Client.json` | `raw_dot/TCP_Windows8_Client.dot` | 13 | 130 | 1.300 | Giao thức TCP (Windows 8 Client), `initial="s0"`, độ sâu BFS 4, 4 cạnh reset về `s0` |
-  | `models/GnuTLS_3.3.8_client_full.json` | `raw_dot/GnuTLS_3.3.8_client_full.dot` | 15 | 180 | 2.160 | Giao thức TLS (GnuTLS 3.3.8 Client), `initial="5"`, độ sâu BFS 5, bẫy đóng kết nối (`14`) |
-  | `models/ActiveMQ__two_client_will_retain.json` | `raw_dot/ActiveMQ__two_client_will_retain.dot` | 18 | 162 | 1.458 | Giao thức MQTT/ActiveMQ (2 clients), `initial="s0"`, độ sâu BFS 5, 7 cạnh reset về `s0` |
-  | `models/Dropbear-v2020.81.json` | `raw_dot/Dropbear-v2020.81.dot` | 21 | 252 | 3.024 | Giao thức SSH (Dropbear v2020.81), `initial="s0"`, độ sâu BFS 8, nhánh bắt tay/xác thực sâu |
+  | File mô hình | Nguồn gốc & Truy vết (_Provenance_) | Loại FSM | States | Transitions | Transition-Pairs | Đặc điểm cấu trúc & Lý do chọn |
+  |---|---|---|---:|---:|---:|---|
+  | `models/TCP_Windows8_Client.json` | Automata Wiki (`raw_dot/TCP_Windows8_Client.dot`, Fiterău-Broştean et al. 2016) | Complete Mealy | 13 | 130 | 1.300 | Giao thức TCP (Windows 8 Client), `initial="s0"`, độ sâu BFS 4, 4 cạnh reset về `s0` |
+  | `models/GnuTLS_3.3.8_client_full.json` | Automata Wiki (`raw_dot/GnuTLS_3.3.8_client_full.dot`, de Ruiter & Poll 2015) | Complete Mealy | 15 | 180 | 2.160 | Giao thức TLS (GnuTLS 3.3.8 Client), `initial="5"`, độ sâu BFS 5, bẫy đóng kết nối (`14`) |
+  | `models/ActiveMQ__two_client_will_retain.json` | Automata Wiki (`raw_dot/ActiveMQ__two_client_will_retain.dot`, Aichernig et al. 2021) | Complete Mealy | 18 | 162 | 1.458 | Giao thức MQTT/ActiveMQ (2 clients), `initial="s0"`, độ sâu BFS 5, 7 cạnh reset về `s0` |
+  | `models/Dropbear-v2020.81.json` | Automata Wiki (`raw_dot/Dropbear-v2020.81.dot`, Fiterău-Broştean et al. 2023) | Complete Mealy | 21 | 252 | 3.024 | Giao thức SSH (Dropbear v2020.81), `initial="s0"`, độ sâu BFS 8, nhánh bắt tay/xác thực sâu |
+  | `models/QGraph_Partial_S64_I5_id83.json` | `Q_Graph` (`Partial.txt`, Türker et al. IEEE TSE 2024, nhóm `S=64, I=5, id=83`) | Partial Mealy | 64 | 285 | 1.278 | `initial="1"`, 5 events, `30/64` (46,9%) state khuyết input (`\|A(s)\| ∈ {3..5}`), độ sâu BFS 5, `18.370` valid mutants (`130` `change_event`); pilot `TC%` `84,9%–100%`, `MS%` `84,9%–99,9%` |
+  | `models/QGraph_Partial_S128_I4_id48.json` | `Q_Graph` (`Partial.txt`, Türker et al. IEEE TSE 2024, nhóm `S=128, I=4, id=48`) | Partial Mealy | 128 | 469 | 1.708 | `initial="1"`, 4 events, `42/128` (32,8%) state khuyết input (`\|A(s)\| ∈ {2..4}`), độ sâu BFS 8, `60.159` valid mutants (`127` `change_event`); pilot `TC%` `72,1%–98,7%`, `MS%` `70,0%–97,3%` |
+
+  - **Lý do kết hợp 2 nhóm mô hình trên:** 4 mô hình Automata Wiki đại diện cho các giao thức mạng công nghiệp dạng *Complete Mealy* ($A(s) = I$), nhưng lại làm toán tử đột biến `change_event = 0` và không kích hoạt *Dynamic Repair* khi lai ghép. Hai mô hình *Partial Mealy* từ `Q_Graph` (`Partial.txt`, chọn hoàn toàn theo tiêu chí cấu trúc khuyết cạnh cao nhất trong dải quy mô phù hợp, không chọn theo kết quả thuật toán) giúp mở rộng đánh giá sang lớp $A(s) \subsetneq I$, kích hoạt đủ 4 toán tử đột biến, giữ cùng chuẩn `output` Mealy oracle, không bị bão hòa ở $B = 3.000$ và chạy nhanh cho `30 seeds`. Khi viết bài báo, tách bạch rõ 4 hệ thống giao thức thực tế từ Automata Wiki với 2 mô hình tổng hợp *Partial Mealy* từ `Q_Graph`.
 
 - **Các mô hình phụ trợ dùng cho kiểm thử nội bộ** *(không dùng làm số liệu benchmark chính trong bài báo)*:
   - `models/login_mini.json`: 6 states, 8 transitions, 10 pairs — dùng cho smoke test (`tests/test_smoke.py`, `src/mutation.py`).
