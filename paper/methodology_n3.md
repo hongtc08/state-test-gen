@@ -18,12 +18,12 @@ Việc lưu đồng thời vết trạng thái $\mathbf{s}$ song song với chu�
 
 ### Khởi tạo quần thể và Cơ chế chuyển giao Q-Seeding
 
-Quần thể khởi tạo $P_0$ có kích thước $N$ (mặc định $N = 20$) được xây dựng theo hai cơ chế tùy thuộc cấu hình thuật toán:
+Quần thể khởi tạo $P_0$ có kích thước $N$ (mặc định $N = 12$) được xây dựng theo hai cơ chế tùy thuộc cấu hình thuật toán:
 
 1. **Khởi tạo ngẫu nhiên (`Pure GA` và `Q-GA-Mut`):** Mỗi cá thể $x \in P_0$ được sinh trực tiếp thông qua tương tác trực tuyến (_rollout_) với môi trường từ chuỗi ứng viên rỗng $\mathbf{a}_{\text{cand}} = ()$ kết hợp cơ chế Sửa lỗi động (Mục 2), tiêu tốn ngân sách bước chạy $B$.
 2. **Khởi tạo có định hướng từ Pha 1 (`Q-GA` và `Q-GA-Seed`):** Trong Pha 1 (`Q-Seeding`), thuật toán Q-Learning (Algorithm 1) chạy trong phạm vi ngân sách:
    $$B_1 = \min\!\left(B_{\text{avail}},\, \max\!\left(1,\, \lfloor \rho \cdot B_{\text{avail}} \rfloor\right)\right)$$
-   với tỷ lệ mặc định $\rho = 0.2$ (tương ứng $B_1 = 600$ bước khi $B = 3{,}000$), thu về bảng giá trị $Q: S \times E \to \mathbb{R}$ và tập các lượt chạy đã thu thập (hợp nhất giữa toàn bộ episode của Pha 1 và các ca kiểm thử mới được nạp vào bộ kiểm thử trong Pha 1). Các chuỗi trùng lặp được khử trùng (giữ mức tổng thưởng $R_{\text{ep}}$ cao nhất đã ghi nhận), sau đó xếp hạng giảm dần theo thứ tự từ điển của bộ ba tiêu chí:
+   với tỷ lệ mặc định $\rho = 0.5$ (tương ứng $B_1 = 1{,}500$ bước khi $B = 3{,}000$), thu về bảng giá trị $Q: S \times E \to \mathbb{R}$ và tập các lượt chạy đã thu thập (hợp nhất giữa toàn bộ episode của Pha 1 và các ca kiểm thử mới được nạp vào bộ kiểm thử trong Pha 1). Các chuỗi trùng lặp được khử trùng (giữ mức tổng thưởng $R_{\text{ep}}$ cao nhất đã ghi nhận), sau đó xếp hạng giảm dần theo thứ tự từ điển của bộ ba tiêu chí:
    $$\operatorname{rank}(\mathbf{a}) = \left(|U(\mathbf{a})|,\, R_{\text{ep}}(\mathbf{a}),\, |\mathbf{a}|\right)$$
    trong đó $|U(\mathbf{a})|$ là số chuyển tiếp phân biệt hợp lệ mà $\mathbf{a}$ đi qua trên $\delta$, $R_{\text{ep}}(\mathbf{a})$ là tổng phần thưởng tích lũy của lượt chạy, và $|\mathbf{a}|$ là độ dài chuỗi. Tối đa $N$ chuỗi tốt nhất tạo thành tập hạt giống $\mathcal{E}_{\text{seed}}$.
 
@@ -79,7 +79,7 @@ Tại mỗi thế hệ $g$, quần thể mới $P_{g+1}$ kích thước $N$ đư
 1. **Giữ tinh hoa (Elitism):** Chọn $N_e = 2$ cá thể có $F(x)$ cao nhất từ $P_g$, sao chép sang $P_{g+1}$ và hiệu chỉnh điểm thích nghi về $F_{\text{struct}}(x)$ (tốn $0$ bước tương tác).
 2. **Chọn lọc đấu loại (Tournament Selection):** Để chọn mỗi cá thể cha/mẹ, lấy mẫu ngẫu nhiên không hoàn lại một tập con $\mathcal{C} \subseteq P_g$ kích thước $k_{\text{tour}} = 3$ và chọn cá thể thắng cuộc $x^* = \arg\max_{x \in \mathcal{C}} F(x)$.
 3. **Lai ghép một điểm cắt (Single-point Crossover):** Với xác suất $p_c = 0.8$, khi cả hai cha mẹ $x^{(1)}, x^{(2)}$ có độ dài $|\mathbf{a}^{(1)}|, |\mathbf{a}^{(2)}| \ge 2$, chọn ngẫu nhiên điểm cắt $c \sim \mathcal{U}\{1, \min(|\mathbf{a}^{(1)}|, |\mathbf{a}^{(2)}|) - 1\}$ và tạo chuỗi thô $\mathbf{a}_{\text{raw}} = \left(\mathbf{a}^{(1)}_{0:c} \mathbin{\|} \mathbf{a}^{(2)}_{c:}\right)[0:K]$; ngược lại sao chép $\mathbf{a}_{\text{raw}} = \mathbf{a}^{(1)}$. Chuỗi $\mathbf{a}_{\text{raw}}$ sau đó đi qua bước truy vết tiền tố hợp lệ tĩnh trên $\delta$ để thu $\mathbf{a}_{\text{child}}$ và vết trạng thái $\mathbf{s}_{\text{ref}}$.
-4. **Đột biến định hướng bảng $Q$ (Q-Guided Mutation) và Cập nhật $Q$ trực tuyến:** Với xác suất $p_m = 0.8$ (khi $|\mathbf{a}_{\text{child}}| > 0$, theo thông lệ tỷ lệ đột biến cấp cá thể cao trong kiểm thử dựa trên tìm kiếm `\cite{turlea2019testing}`), chọn ngẫu nhiên một vị trí gen $i \sim \mathcal{U}\{0, |\mathbf{a}_{\text{child}}| - 1\}$ tại trạng thái $s = s_{\text{ref}, i}$. Tập hành động thay thế ứng viên là $A'(s) = A(s) \setminus \{a_{\text{child}, i}\}$ nếu tập này khác rỗng, ngược lại $A'(s) = A(s)$.
+4. **Đột biến định hướng bảng $Q$ (Q-Guided Mutation) và Cập nhật $Q$ trực tuyến:** Với xác suất $p_m = 1.0$ (khi $|\mathbf{a}_{\text{child}}| > 0$, áp dụng tỷ lệ đột biến cấp cá thể cao theo thông lệ kiểm thử dựa trên tìm kiếm `\cite{turlea2019testing}`), chọn ngẫu nhiên một vị trí gen $i \sim \mathcal{U}\{0, |\mathbf{a}_{\text{child}}| - 1\}$ tại trạng thái $s = s_{\text{ref}, i}$. Tập hành động thay thế ứng viên là $A'(s) = A(s) \setminus \{a_{\text{child}, i}\}$ nếu tập này khác rỗng, ngược lại $A'(s) = A(s)$.
    - Trong `Pure GA` và `Q-GA-Seed`, hành động mới được chọn ngẫu nhiên $a'_i \sim \mathcal{U}(A'(s))$.
    - Trong `Q-GA` và `Q-GA-Mut`, hành động mới được chọn **tham lam theo bảng $Q$** (phá hòa ngẫu nhiên):
      $$a'_i \sim \mathcal{U}\!\left(\arg\max_{a \in A'(s)} Q(s, a)\right)$$
@@ -171,9 +171,9 @@ Câu hỏi nghiên cứu **RQ3** nhằm định lượng đóng góp độc lậ
 | **Random Walk**     | 100% Đi bộ ngẫu nhiên ($3{,}000$ bước)    | Không            | Không                      | Không                           | Mốc sàn ngẫu nhiên (RQ1, RQ2)                         |
 | **Pure GA**         | 100% GA thuần ($3{,}000$ bước)            | Không            | Không                      | Không                           | Mốc so sánh tiến hóa thuần (RQ1, RQ2, RQ3)            |
 | **Q-Learning**      | 100% Q-Learning ($3{,}000$ bước)          | N/A              | N/A                        | N/A (100% RL)                   | Mốc so sánh RL thuần (RQ1, RQ2, RQ3)                  |
-| **Q-GA-Seed**       | 20% Pha 1 ($600$) + 80% Pha 2 ($2{,}400$) | **Có**           | Không                      | Không                           | Biến thể Ablation 1: cô lập `Q-Seeding` (RQ3)         |
+| **Q-GA-Seed**       | 50% Pha 1 ($1{,}500$) + 50% Pha 2 ($1{,}500$) | **Có**           | Không                      | Không                           | Biến thể Ablation 1: cô lập `Q-Seeding` (RQ3)         |
 | **Q-GA-Mut**        | 0% Pha 1 + 100% Pha 2 ($3{,}000$)         | Không            | **Có** (từ bảng $Q$ rỗng)  | **Có**                          | Biến thể Ablation 2: cô lập `Q-Guided Mutation` (RQ3) |
-| **Q-GA Full**       | 20% Pha 1 ($600$) + 80% Pha 2 ($2{,}400$) | **Có**           | **Có** (từ bảng $Q$ Pha 1) | **Có**                          | Phương pháp đề xuất hoàn chỉnh (RQ1, RQ2, RQ3)        |
+| **Q-GA Full**       | 50% Pha 1 ($1{,}500$) + 50% Pha 2 ($1{,}500$) | **Có**           | **Có** (từ bảng $Q$ Pha 1) | **Có**                          | Phương pháp đề xuất hoàn chỉnh (RQ1, RQ2, RQ3)        |
 
 ### Các giả thuyết kiểm chứng theo cặp
 
@@ -190,11 +190,11 @@ Trên 4 mô hình benchmark chính thức từ Automata Wiki (`TCP_Windows8_Clie
 | ------------------------------------------- | ---------------------------------------------------------------------------- | ----------------------------- | ------------------------------------- |
 | $B$                                         | Ngân sách bước tương tác tối đa                                              | $3{,}000$ bước                | Cố định toàn thực nghiệm              |
 | $K$                                         | Độ dài tối đa mỗi ca kiểm thử                                                | $20$ bước/episode             | Cố định toàn thực nghiệm              |
-| $\rho$                                      | Tỷ lệ ngân sách Pha 1 (`Q-Seeding`)                                          | $0.2$ (20% Pha 1 / 80% Pha 2) | Đã chốt qua thực nghiệm sơ bộ (5 seeds) |
-| $N$                                         | Kích thước quần thể GA                                                       | $20$ cá thể                   | Đã chốt qua thực nghiệm sơ bộ (5 seeds) |
-| $k_{\text{tour}}$                           | Kích thước đấu loại (_Tournament Selection_)                                 | $3$ cá thể                    | Đã chốt qua thực nghiệm sơ bộ (5 seeds) |
-| $p_c$                                       | Xác suất lai ghép một điểm cắt                                               | $0.8$                         | Đã chốt qua thực nghiệm sơ bộ (5 seeds) |
-| $p_m$                                       | Xác suất đột biến trên cá thể con                                            | $0.8$                         | Đã chốt qua thực nghiệm sơ bộ (5 seeds) |
+| $\rho$                                      | Tỷ lệ ngân sách Pha 1 (`Q-Seeding`)                                          | $0.5$ (50% Pha 1 / 50% Pha 2) | Đã chốt Hướng A (lưới 6 cấu hình, seeds 1–5) |
+| $N$                                         | Kích thước quần thể GA                                                       | $12$ cá thể                   | Đã chốt Hướng A (lưới 6 cấu hình, seeds 1–5) |
+| $k_{\text{tour}}$                           | Kích thước đấu loại (_Tournament Selection_)                                 | $3$ cá thể                    | Đã chốt qua thực nghiệm sơ bộ (5 seeds)      |
+| $p_c$                                       | Xác suất lai ghép một điểm cắt                                               | $0.8$                         | Đã chốt qua thực nghiệm sơ bộ (5 seeds)      |
+| $p_m$                                       | Xác suất đột biến trên cá thể con                                            | $1.0$                         | Đã chốt Hướng A (lưới 6 cấu hình, seeds 1–5) |
 | $N_e$                                       | Số cá thể ưu tú (_Elitism_)                                                  | $2$ cá thể                    | Đã chốt qua thực nghiệm sơ bộ (5 seeds) |
 | $\alpha, \gamma, \epsilon, q_{\text{init}}$ | Tốc độ học, hệ số chiết khấu, tỷ lệ khám phá và khởi tạo lạc quan Q-Learning | $0.5$, $0.9$, $0.2$, $2.0$    | Đã chốt đồng bộ cùng N2               |
 | $\epsilon_{\text{rep}}$                     | Xác suất khám phá trong Sửa lỗi động định hướng bảng $Q$                     | $0.2$                         | Đã chốt qua thực nghiệm sơ bộ (5 seeds) |
