@@ -371,11 +371,11 @@ def run_q_ga(
     seed: int = 1,
     use_q_seeding: bool = True,
     use_q_mutation: bool = True,
-    seeding_ratio: float = 0.2,
-    pop_size: int = 20,
+    seeding_ratio: float = 0.5,
+    pop_size: int = 12,
     tournament_k: int = 3,
     crossover_rate: float = 0.8,
-    mutation_rate: float = 0.8,
+    mutation_rate: float = 1.0,
     elite_size: int = 2,
     alpha: float = 0.5,
     gamma: float = 0.9,
@@ -400,11 +400,11 @@ def run_q_ga(
         seed: Hạt giống ngẫu nhiên phục vụ tái lập kết quả thực nghiệm.
         use_q_seeding: Bật/tắt Pha 1 khởi tạo quần thể bằng Q-Learning (`Q-Seeding`).
         use_q_mutation: Bật/tắt cơ chế đột biến và sửa lỗi động định hướng bởi bảng Q ở Pha 2.
-        seeding_ratio: Tỷ lệ ngân sách dành cho Pha 1 khi `use_q_seeding=True` (thuộc khoảng `(0, 1)`).
-        pop_size: Kích thước quần thể GA trong mỗi thế hệ (mặc định 20).
+        seeding_ratio: Tỷ lệ ngân sách dành cho Pha 1 khi `use_q_seeding=True` (thuộc khoảng `(0, 1)`, mặc định 0.5).
+        pop_size: Kích thước quần thể GA trong mỗi thế hệ (mặc định 12).
         tournament_k: Kích thước đấu loại Tournament Selection (mặc định 3).
         crossover_rate: Xác suất lai ghép một điểm cắt (mặc định 0.8).
-        mutation_rate: Xác suất đột biến trên mỗi cá thể con trong GA (mặc định 0.8).
+        mutation_rate: Xác suất đột biến trên mỗi cá thể con trong GA (mặc định 1.0).
         elite_size: Số cá thể ưu tú giữ lại qua mỗi thế hệ (mặc định 2).
         alpha: Hệ số học (learning rate) cho cập nhật Q-Learning.
         gamma: Hệ số chiết khấu (discount factor) cho cập nhật Q-Learning.
