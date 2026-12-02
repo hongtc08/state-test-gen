@@ -388,7 +388,34 @@ def run_ga(
 
             # Mutation: Đột biến trên prefix hợp lệ và cắt bỏ phần đuôi phía sau vị trí đột biến.
             if rng.random() < mutation_rate and len(child_actions) > 0:
-                idx = rng.randrange(len(child_actions))
+                if use_q_mutation and q_table is not None:
+                    # Q-Guided Frontier Mutation: chọn vị trí đột biến tại trạng thái có
+                    # tiềm năng bảng Q cao nhất (còn cạnh chưa thăm gần mức q_init) thay vì
+                    # chọn vị trí ngẫu nhiên mù, giúp giảm lãng phí chạy lại tiền tố cũ.
+                    best_frontier_q = float("-inf")
+                    frontier_positions: list[int] = []
+                    for pos in range(len(child_actions)):
+                        st = ref_states[pos] if pos < len(ref_states) else env.initial
+                        st_valid = env.get_valid_actions(st)
+                        if not st_valid:
+                            continue
+                        st_cands = [a for a in st_valid if a != child_actions[pos]] or st_valid
+                        pos_max_q = max(
+                            _get_q(q_table, st, a, default=q_init) for a in st_cands
+                        )
+                        if pos_max_q > best_frontier_q + 1e-9:
+                            best_frontier_q = pos_max_q
+                            frontier_positions = [pos]
+                        elif abs(pos_max_q - best_frontier_q) <= 1e-9:
+                            frontier_positions.append(pos)
+                    idx = (
+                        rng.choice(frontier_positions)
+                        if frontier_positions
+                        else rng.randrange(len(child_actions))
+                    )
+                else:
+                    idx = rng.randrange(len(child_actions))
+
                 s = ref_states[idx] if idx < len(ref_states) else env.initial
                 valid = env.get_valid_actions(s)
 
