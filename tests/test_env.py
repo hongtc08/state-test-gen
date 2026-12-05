@@ -242,3 +242,46 @@ def test_integration_login_model_random_walk_convergence() -> None:
 
     suite = env.get_test_suite()
     assert len(suite) > 0
+
+
+def test_qgraph_partial_fsm_benchmarks_valid() -> None:
+    """Kịch bản 6: Kiểm tra 2 mô hình Partial Mealy từ Q_Graph (Partial.txt)."""
+    models_dir = Path(__file__).resolve().parent.parent / "models"
+    expected_specs = {
+        "QGraph_Partial_S64_I5_id83.json": {
+            "states": 64,
+            "transitions": 285,
+            "pairs": 1278,
+            "events": 5,
+            "initial": "1",
+        },
+        "QGraph_Partial_S128_I4_id48.json": {
+            "states": 128,
+            "transitions": 469,
+            "pairs": 1708,
+            "events": 4,
+            "initial": "1",
+        },
+    }
+
+    rng = random.Random(11)
+    for filename, spec in expected_specs.items():
+        path = models_dir / filename
+        assert path.is_file(), f"Không tìm thấy tệp mô hình: {path}"
+        env = Environment(str(path), budget=100, max_steps_per_ep=20, log_interval=50)
+
+        assert env.initial == spec["initial"]
+        assert len(env.states) == spec["states"]
+        assert len(env.all_transitions) == spec["transitions"]
+        assert len(env.all_transition_pairs) == spec["pairs"]
+        assert any(len(env.get_valid_actions(s)) < spec["events"] for s in env.states)
+
+        state = env.reset()
+        while env.total_steps < env.budget:
+            valid_actions = env.get_valid_actions(state)
+            assert len(valid_actions) > 0
+            next_state, _, done, _ = env.step(rng.choice(valid_actions))
+            state = env.reset() if done else next_state
+
+        assert env.total_steps == 100
+        assert len(env.get_test_suite()) > 0

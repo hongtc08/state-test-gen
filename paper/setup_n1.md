@@ -1,0 +1,16 @@
+# V. Experimental Setup
+
+## A. Benchmark Systems and Experimental Environment
+
+To evaluate external validity across realistic stateful software, we selected four learned Mealy machine benchmarks from the Automata Wiki repository spanning distinct industrial communication and security protocols: `TCP_Windows8_Client` (TCP client state machine) \cite{fiterau2016combining}, `GnuTLS_3.3.8_client_full` (TLS handshake protocol) \cite{deruiter2015protocol}, `ActiveMQ__two_client_will_retain` (MQTT message broker) \cite{aichernig2021learning}, and `Dropbear-v2020.81` (SSH transport and authentication protocol) \cite{fiterau2023automata}. Each original Graphviz `.dot` specification was converted into our unified deterministic JSON schema via `scripts/dot_to_json.py`, which separates `input / output` Mealy labels, preserves explicit initial states (e.g., `initial="5"` in `GnuTLS_3.3.8_client_full`), and enforces determinism. These four systems were chosen to provide progressive structural complexity—ranging from 13 to 21 states and 130 to 252 transitions—while incorporating deep multi-step protocol flows and reset or connection-closing traps; unlike trivial models that saturate immediately or oversized models that starve within a fixed budget, they yield clear empirical differentiation under $B = 3,000$ interaction steps (whereas small synthetic FSMs such as `login` are reserved strictly for unit and smoke verification). Table I summarizes the structural metrics and valid non-equivalent mutant counts audited for each benchmark.
+
+**TABLE I: Structural Properties and Audited Mutant Counts of the Official Benchmarks**
+
+| Benchmark System | Protocol | Source | States ($\|S\|$) | Inputs ($\|I\|$) | Transitions ($\|E\|$) | Pairs ($\|\mathcal{P}_{\text{pair}}\|$) | Valid Mutants ($\|\mathcal{M}_{\text{valid}}\|$) | Max Min-Depth |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `TCP_Windows8_Client` | TCP | \cite{fiterau2016combining} | 13 | 10 | 130 | 1,300 | 1,690 | 6 |
+| `GnuTLS_3.3.8_client_full` | TLS | \cite{deruiter2015protocol} | 15 | 12 | 180 | 2,160 | 2,700 | 8 |
+| `ActiveMQ__two_client_will_retain` | MQTT | \cite{aichernig2021learning} | 18 | 9 | 162 | 1,458 | 2,916 | 10 |
+| `Dropbear-v2020.81` | SSH | \cite{fiterau2023automata} | 21 | 12 | 252 | 3,024 | 5,292 | 11 |
+
+All experiments were implemented in Python 3.9.13 using `numpy` (2.0.2), `pandas` (2.3.3), `scipy` (1.13.1), and `matplotlib` (3.9.4) on standard Windows personal computers (because all comparisons are budgeted strictly by deterministic interaction steps rather than wall-clock time, results are hardware-independent). Under a unified execution harness, we compare six configurations—`Random Walk`, `Pure GA`, `Q-Learning`, `Q-GA`, `Q-GA-Seed`, and `Q-GA-Mut`—under an identical hard budget of $B = 3,000$ `env.step()` calls per run, a maximum episode length of $K = 20$ steps, and convergence logging at fixed intervals of 50 steps (`50, 100, ..., 3,000`). Following standard empirical guidelines for randomized software engineering algorithms \cite{arcuri2011practical}, each `(system, algorithm)` pair is executed across $n = 30$ independent random seeds (`101–130`), strictly disjoint from the preliminary seeds (`1–5`) used during hyperparameter tuning.
