@@ -124,10 +124,10 @@ def run_ga(
     env: Environment,
     budget: int | None = None,
     seed: int = 1,
-    pop_size: int = 20,
+    pop_size: int = 12,
     tournament_k: int = 3,
     crossover_rate: float = 0.8,
-    mutation_rate: float = 0.8,
+    mutation_rate: float = 1.0,
     elite_size: int = 2,
     initial_population: list[list[str]] | None = None,
     q_table: dict[Any, Any] | None = None,
@@ -146,10 +146,10 @@ def run_ga(
         budget: Ngân sách số bước `env.step()` tối đa cấp riêng cho lần gọi hàm này.
             Nếu là `None`, sử dụng toàn bộ ngân sách còn lại của `env` (`env.budget`).
         seed: Hạt giống ngẫu nhiên độc lập để đảm bảo tính tái lập qua 30 seeds.
-        pop_size: Kích thước quần thể trong mỗi thế hệ (mặc định 20).
+        pop_size: Kích thước quần thể trong mỗi thế hệ (mặc định 12).
         tournament_k: Số lượng cá thể tham gia đấu loại trong Tournament Selection (mặc định 3).
         crossover_rate: Xác suất thực hiện lai ghép một điểm cắt giữa hai cha mẹ (mặc định 0.8).
-        mutation_rate: Xác suất thực hiện đột biến trên mỗi cá thể con (mặc định 0.8).
+        mutation_rate: Xác suất thực hiện đột biến trên mỗi cá thể con (mặc định 1.0).
         elite_size: Số lượng cá thể ưu tú nhất được giữ thẳng sang thế hệ sau (mặc định 2).
         initial_population: Danh sách các chuỗi hành động khởi tạo từ Pha 1 Q-Seeding (nếu có).
         q_table: Bảng giá trị Q(s, a) dùng để định hướng đột biến và sửa lỗi động (nếu có).
@@ -388,7 +388,34 @@ def run_ga(
 
             # Mutation: Đột biến trên prefix hợp lệ và cắt bỏ phần đuôi phía sau vị trí đột biến.
             if rng.random() < mutation_rate and len(child_actions) > 0:
-                idx = rng.randrange(len(child_actions))
+                if use_q_mutation and q_table is not None:
+                    # Q-Guided Frontier Mutation: chọn vị trí đột biến tại trạng thái có
+                    # tiềm năng bảng Q cao nhất (còn cạnh chưa thăm gần mức q_init) thay vì
+                    # chọn vị trí ngẫu nhiên mù, giúp giảm lãng phí chạy lại tiền tố cũ.
+                    best_frontier_q = float("-inf")
+                    frontier_positions: list[int] = []
+                    for pos in range(len(child_actions)):
+                        st = ref_states[pos] if pos < len(ref_states) else env.initial
+                        st_valid = env.get_valid_actions(st)
+                        if not st_valid:
+                            continue
+                        st_cands = [a for a in st_valid if a != child_actions[pos]] or st_valid
+                        pos_max_q = max(
+                            _get_q(q_table, st, a, default=q_init) for a in st_cands
+                        )
+                        if pos_max_q > best_frontier_q + 1e-9:
+                            best_frontier_q = pos_max_q
+                            frontier_positions = [pos]
+                        elif abs(pos_max_q - best_frontier_q) <= 1e-9:
+                            frontier_positions.append(pos)
+                    idx = (
+                        rng.choice(frontier_positions)
+                        if frontier_positions
+                        else rng.randrange(len(child_actions))
+                    )
+                else:
+                    idx = rng.randrange(len(child_actions))
+
                 s = ref_states[idx] if idx < len(ref_states) else env.initial
                 valid = env.get_valid_actions(s)
 

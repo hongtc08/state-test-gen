@@ -191,10 +191,10 @@ def run_ga(
     env: Environment,
     budget: int | None = None,
     seed: int = 1,
-    pop_size: int = 20,
+    pop_size: int = 12,
     tournament_k: int = 3,
     crossover_rate: float = 0.8,
-    mutation_rate: float = 0.2,
+    mutation_rate: float = 1.0,
     elite_size: int = 2,
     initial_population: list[list[str]] | None = None,
     q_table: dict[Any, Any] | None = None,
@@ -210,11 +210,11 @@ def run_q_ga(
     seed: int = 1,
     use_q_seeding: bool = True,
     use_q_mutation: bool = True,
-    seeding_ratio: float = 0.2,
-    pop_size: int = 20,
+    seeding_ratio: float = 0.5,
+    pop_size: int = 12,
     tournament_k: int = 3,
     crossover_rate: float = 0.8,
-    mutation_rate: float = 0.2,
+    mutation_rate: float = 1.0,
     elite_size: int = 2,
     alpha: float = 0.5,
     gamma: float = 0.9,
@@ -230,12 +230,12 @@ def run_q_ga_mut(env: Environment, budget: int | None = None, seed: int = 1, **k
 
   | Parameter | Default | Meaning |
   |---|---:|---|
-  | `pop_size` | `20` | Kích thước quần thể trong mỗi thế hệ GA |
+  | `pop_size` | `12` | Kích thước quần thể trong mỗi thế hệ GA |
   | `tournament_k` | `3` | Số cá thể tham gia đấu loại trong Tournament Selection |
   | `crossover_rate` | `0.8` | Xác suất lai ghép một điểm cắt (Single-point Crossover) |
-  | `mutation_rate` | `0.2` | Xác suất thực hiện đột biến (Mutation) trên mỗi cá thể con |
+  | `mutation_rate` | `1.0` | Xác suất thực hiện đột biến (Mutation) trên mỗi cá thể con |
   | `elite_size` | `2` | Số cá thể ưu tú nhất được giữ sang thế hệ kế tiếp (Elitism) |
-  | `seeding_ratio` | `0.2` | *(Riêng `run_q_ga`)* Tỷ lệ ngân sách khả dụng dành cho Pha 1 (`Q-Seeding`) |
+  | `seeding_ratio` | `0.5` | *(Riêng `run_q_ga`)* Tỷ lệ ngân sách khả dụng dành cho Pha 1 (`Q-Seeding`) |
 
 - **Ví dụ gọi 5 thuật toán (dùng cho N2 và N4 khi tích hợp `src/run.py`):**
   > **Lưu ý:** Mỗi thuật toán phải được khởi chạy trên một đối tượng `Environment` độc lập để không dùng chung `total_steps`, bộ đếm `coverage()` và `test_suite`.
