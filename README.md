@@ -1,6 +1,6 @@
 # AI-Based State Transition Test Generation (`state-test-gen`)
 
-Repository phục vụ thực nghiệm và bài báo nghiên cứu: **So sánh các phương pháp sinh ca kiểm thử dựa trên máy trạng thái (`Random Walk`, `Genetic Algorithm`, `Q-Learning`) và thuật toán lai ghép đề xuất `Q-GA` (*Q-Learning Guided Genetic Algorithm*)**.
+Repository phục vụ thực nghiệm và bài báo nghiên cứu: **So sánh các phương pháp sinh ca kiểm thử dựa trên máy trạng thái (`Random Walk`, `Genetic Algorithm`, `Q-Learning`) và thuật toán lai ghép đề xuất `Q-GA` (_Q-Learning Guided Genetic Algorithm_)**.
 
 ---
 
@@ -21,7 +21,7 @@ state-test-gen/
 │   ├── sut.py              # [N4] Hệ thống thử nghiệm (SUT) chạy máy trạng thái & mutant
 │   ├── mutation.py         # [N4] Sinh mutant (4 toán tử) và tính mutation score
 │   └── run.py              # [N4] Runner chạy thực nghiệm 30 seeds, xuất CSV
-├── models/                 # [N1] Các mô hình máy trạng thái JSON (6 mô hình đánh giá chính: 4 Complete Mealy từ Automata Wiki + 2 Partial Mealy từ Q_Graph/Partial.txt [QGraph_Partial_S64_I5_id83, QGraph_Partial_S128_I4_id48]; và mô hình test nội bộ)
+├── models/                 # [N1] Các mô hình máy trạng thái JSON (4 benchmark chính thức từ Automata Wiki và các mô hình test nội bộ)
 ├── raw_dot/                # [N1] File nguồn Graphviz (.dot) tải từ Automata Wiki
 ├── scripts/                # [N1] Công cụ tiện ích
 │   └── dot_to_json.py      # [N1] Chuyển đổi .dot (Mealy/DFA) sang JSON chuẩn
@@ -42,7 +42,7 @@ state-test-gen/
 
 ## 2. Cài đặt & Chạy thử
 
-Yêu cầu: **Python 3.11+**
+Yêu cầu: **Python 3.9–3.12**
 
 ```bash
 # Cài đặt thư viện
@@ -88,23 +88,26 @@ python -m unittest discover -s tests -p "test_*.py" -v
 ## 4. Hợp đồng Code chung (Chính thức — Đã chốt 14/11)
 
 ### 4.1. Định dạng file JSON mô hình (`models/*.json`)
+
 ```json
 {
   "name": "login_mini",
   "initial": "Start",
   "states": ["Start", "EnterPass", "LoggedIn", "Fail1", "Fail2", "Locked"],
   "transitions": [
-    {"from": "Start", "event": "input_user", "to": "EnterPass"},
-    {"from": "EnterPass", "event": "pass_ok", "to": "LoggedIn"},
-    {"from": "EnterPass", "event": "pass_bad", "to": "Fail1"}
+    { "from": "Start", "event": "input_user", "to": "EnterPass" },
+    { "from": "EnterPass", "event": "pass_ok", "to": "LoggedIn" },
+    { "from": "EnterPass", "event": "pass_bad", "to": "Fail1" }
   ]
 }
 ```
+
 - **Quy ước bắt buộc giữa N1 và N4:**
-  1. Trường `"states"` phải liệt kê đầy đủ **100%** tập trạng thái của mô hình (để N4 dùng trực tiếp khi sinh mutant bằng toán tử *đổi đích transition*).
-  2. Máy trạng thái xác định (*Deterministic FSM*), không điều kiện phụ (*guard*): mỗi cặp `(from, event)` chỉ có tối đa 1 trạng thái đích `to`; mỗi transition có thể kèm trường tùy chọn `"output"` (chuỗi đầu ra Mealy phía sau dấu `/` từ `.dot`).
+  1. Trường `"states"` phải liệt kê đầy đủ **100%** tập trạng thái của mô hình (để N4 dùng trực tiếp khi sinh mutant bằng toán tử _đổi đích transition_).
+  2. Máy trạng thái xác định (_Deterministic FSM_), không điều kiện phụ (_guard_): mỗi cặp `(from, event)` chỉ có tối đa 1 trạng thái đích `to`; mỗi transition có thể kèm trường tùy chọn `"output"` (chuỗi đầu ra Mealy phía sau dấu `/` từ `.dot`).
 
 ### 4.2. Giao diện lớp `Environment` (`src/env.py`)
+
 ```python
 class Environment:
     def __init__(self, json_path: str, budget: int = 3000, max_steps_per_ep: int = 20, log_interval: int = 50): ...
@@ -115,18 +118,20 @@ class Environment:
     def get_test_suite(self) -> list[list[str]]: ...
     def get_convergence_history(self) -> list[dict[str, float | int]]: ...
 ```
-- **`reset() -> str`**: Đưa máy về `initial`, bắt đầu một lượt chạy (*episode*) mới, trả về tên trạng thái đầu. **Không tiêu tốn ngân sách `step()`**.
+
+- **`reset() -> str`**: Đưa máy về `initial`, bắt đầu một lượt chạy (_episode_) mới, trả về tên trạng thái đầu. **Không tiêu tốn ngân sách `step()`**.
 - **`get_valid_actions(state: str | None = None) -> list[str]`**: Trả về danh sách `event` hợp lệ đi ra từ `state` (mặc định trạng thái hiện tại). Nếu là trạng thái kết thúc, trả về `[]`.
 - **`step(action: str) -> tuple[str, float, bool, dict]`**: Tăng `total_steps += 1`, trả về `(next_state, reward, done, info)`:
-  - *Reward*: `+1.0` nếu đi qua một `transition` mới chưa từng thăm; `+0.5` nếu `transition` cũ nhưng tạo thành `transition-pair` mới; `-0.05` nếu lặp lại hoàn toàn đường đã đi.
-  - *Done*: `True` khi đạt `max_steps_per_ep` ($K = 20$), rơi vào trạng thái kết thúc (`get_valid_actions() == []`), hoặc đạt ngân sách `budget` ($B = 3.000$).
-  - *Info*: `{"is_new_transition": bool, "is_new_pair": bool, "invalid": bool, "total_steps": int, "budget_exhausted": bool}`.
-  - *Thu nạp Test Suite*: Bất kỳ episode nào từ `reset()` đến `done=True` mà đóng góp ít nhất 1 transition mới hoặc 1 transition-pair mới đều được `Environment` tự động lưu vào `test_suite`.
+  - _Reward_: `+1.0` nếu đi qua một `transition` mới chưa từng thăm; `+0.5` nếu `transition` cũ nhưng tạo thành `transition-pair` mới; `-0.05` nếu lặp lại hoàn toàn đường đã đi.
+  - _Done_: `True` khi đạt `max_steps_per_ep` ($K = 20$), rơi vào trạng thái kết thúc (`get_valid_actions() == []`), hoặc đạt ngân sách `budget` ($B = 3.000$).
+  - _Info_: `{"is_new_transition": bool, "is_new_pair": bool, "invalid": bool, "total_steps": int, "budget_exhausted": bool}`.
+  - _Thu nạp Test Suite_: Bất kỳ episode nào từ `reset()` đến `done=True` mà đóng góp ít nhất 1 transition mới hoặc 1 transition-pair mới đều được `Environment` tự động lưu vào `test_suite`.
 - **`coverage() -> dict[str, float]`**: Trả về `{"state_coverage": float, "transition_coverage": float, "transition_pair_coverage": float}` theo thang `0.0`–`100.0`.
 - **`get_test_suite() -> list[list[str]]`**: Trả về danh sách các test case đã thu thập.
 - **`get_convergence_history() -> list[dict[str, float | int]]`**: Trả về lịch sử hội tụ độ bao phủ được ghi nhận mỗi `log_interval` bước (mặc định `50`) và tại bước chạm `budget`.
 
 ### 4.3. Giao diện `SUT` (`src/sut.py`), Quy ước `"INVALID"` & Lọc Equivalent Mutant (`src/mutation.py`)
+
 - `SUT(model_or_path).execute(events: list[str]) -> list[str]`:
   - Khởi tạo từ `initial` (`trace = [initial]`).
   - Với mỗi `event` trong `events`: nếu `(current_state, event)` hợp lệ thì ghi nhận giá trị `"output"` của cạnh vào `trace` (nếu transition không khai báo `"output"` thì fallback về `next_state`) rồi chuyển sang `next_state`; nếu **không hợp lệ** (ví dụ trên mutant bị xóa cạnh hoặc đổi sự kiện), **giữ nguyên `current_state` và ghi `"INVALID"` vào vị trí tương ứng trong `trace`** (không ném exception).
@@ -135,35 +140,35 @@ class Environment:
   - Trên 4 benchmark Mealy đầy đủ đầu vào (`TCP_Windows8_Client`: `1.690`, `GnuTLS_3.3.8_client_full`: `2.700`, `ActiveMQ__two_client_will_retain`: `2.916`, `Dropbear-v2020.81`: `5.292`), 100% mutant đều phân biệt được (`0` equivalent mutant, độ sâu tối thiểu lớn nhất `6–11` bước); trên mô hình bộ phận `login.json`, bộ lọc loại `116` mutant `add_transition` (giữ `567/683` mutant hợp lệ).
 
 ### 4.4. Định dạng 2 file CSV kết quả (`results/`)
-1. **`results/convergence.csv`** *(ghi mỗi 50 bước để vẽ đường cong hội tụ)*:
+
+1. **`results/convergence.csv`** _(ghi mỗi 50 bước để vẽ đường cong hội tụ)_:
    ```csv
    system,algo,seed,step,state_coverage,transition_coverage,transition_pair_coverage
    ```
-2. **`results/summary.csv`** *(ghi 1 dòng tổng hợp sau mỗi seed để tính thống kê & Mann-Whitney U)*:
+2. **`results/summary.csv`** _(ghi 1 dòng tổng hợp sau mỗi seed để tính thống kê & Mann-Whitney U)_:
    ```csv
    system,algo,seed,budget,final_state_cov,final_trans_cov,final_pair_cov,steps_to_max_cov,suite_size,mutation_score,runtime_sec
    ```
 
 ### 4.5. Mô hình & Công cụ đã hoàn thành của N1
-- **6 mô hình dùng cho thực nghiệm chính** *(gồm 4 Complete Mealy công nghiệp từ Automata Wiki + 2 Partial Mealy lấy từ bộ dữ liệu `Partial.txt` [`Q_Graph`] theo Hướng C Sprint 3 — không bị bão hòa ở ngân sách $B = 3.000$ và dùng chung Mealy output oracle)*:
 
-  | File mô hình | Nguồn gốc & Truy vết (_Provenance_) | Loại FSM | States | Transitions | Transition-Pairs | Đặc điểm cấu trúc & Lý do chọn |
-  |---|---|---|---:|---:|---:|---|
-  | `models/TCP_Windows8_Client.json` | Automata Wiki (`raw_dot/TCP_Windows8_Client.dot`, Fiterău-Broştean et al. 2016) | Complete Mealy | 13 | 130 | 1.300 | Giao thức TCP (Windows 8 Client), `initial="s0"`, độ sâu BFS 4, 4 cạnh reset về `s0` |
-  | `models/GnuTLS_3.3.8_client_full.json` | Automata Wiki (`raw_dot/GnuTLS_3.3.8_client_full.dot`, de Ruiter & Poll 2015) | Complete Mealy | 15 | 180 | 2.160 | Giao thức TLS (GnuTLS 3.3.8 Client), `initial="5"`, độ sâu BFS 5, bẫy đóng kết nối (`14`) |
-  | `models/ActiveMQ__two_client_will_retain.json` | Automata Wiki (`raw_dot/ActiveMQ__two_client_will_retain.dot`, Aichernig et al. 2021) | Complete Mealy | 18 | 162 | 1.458 | Giao thức MQTT/ActiveMQ (2 clients), `initial="s0"`, độ sâu BFS 5, 7 cạnh reset về `s0` |
-  | `models/Dropbear-v2020.81.json` | Automata Wiki (`raw_dot/Dropbear-v2020.81.dot`, Fiterău-Broştean et al. 2023) | Complete Mealy | 21 | 252 | 3.024 | Giao thức SSH (Dropbear v2020.81), `initial="s0"`, độ sâu BFS 8, nhánh bắt tay/xác thực sâu |
-  | `models/QGraph_Partial_S64_I5_id83.json` | `Q_Graph` (`Partial.txt`, Türker et al. IEEE TSE 2024, nhóm `S=64, I=5, id=83`) | Partial Mealy | 64 | 285 | 1.278 | `initial="1"`, 5 events, `30/64` (46,9%) state khuyết input (`\|A(s)\| ∈ {3..5}`), độ sâu BFS 5, `18.370` valid mutants (`130` `change_event`); pilot `TC%` `84,9%–100%`, `MS%` `84,9%–99,9%` |
-  | `models/QGraph_Partial_S128_I4_id48.json` | `Q_Graph` (`Partial.txt`, Türker et al. IEEE TSE 2024, nhóm `S=128, I=4, id=48`) | Partial Mealy | 128 | 469 | 1.708 | `initial="1"`, 4 events, `42/128` (32,8%) state khuyết input (`\|A(s)\| ∈ {2..4}`), độ sâu BFS 8, `60.159` valid mutants (`127` `change_event`); pilot `TC%` `72,1%–98,7%`, `MS%` `70,0%–97,3%` |
+- **4 mô hình benchmark chính thức từ Automata Wiki** _(các máy Mealy xác định công nghiệp không bị bão hòa ở ngân sách $B = 3.000$ và dùng chung Mealy output oracle)_:
 
-  - **Lý do kết hợp 2 nhóm mô hình trên:** 4 mô hình Automata Wiki đại diện cho các giao thức mạng công nghiệp dạng *Complete Mealy* ($A(s) = I$), nhưng lại làm toán tử đột biến `change_event = 0` và không kích hoạt *Dynamic Repair* khi lai ghép. Hai mô hình *Partial Mealy* từ `Q_Graph` (`Partial.txt`, chọn hoàn toàn theo tiêu chí cấu trúc khuyết cạnh cao nhất trong dải quy mô phù hợp, không chọn theo kết quả thuật toán) giúp mở rộng đánh giá sang lớp $A(s) \subsetneq I$, kích hoạt đủ 4 toán tử đột biến, giữ cùng chuẩn `output` Mealy oracle, không bị bão hòa ở $B = 3.000$ và chạy nhanh cho `30 seeds`. Khi viết bài báo, tách bạch rõ 4 hệ thống giao thức thực tế từ Automata Wiki với 2 mô hình tổng hợp *Partial Mealy* từ `Q_Graph`.
+  | File mô hình                                   | Nguồn gốc & Truy vết (_Provenance_)                                                   | Loại FSM       | States | Transitions | Transition-Pairs | Đặc điểm cấu trúc & Lý do chọn                                                              |
+  | ---------------------------------------------- | ------------------------------------------------------------------------------------- | -------------- | -----: | ----------: | ---------------: | ------------------------------------------------------------------------------------------- |
+  | `models/TCP_Windows8_Client.json`              | Automata Wiki (`raw_dot/TCP_Windows8_Client.dot`, Fiterău-Broştean et al. 2016)       | Complete Mealy |     13 |         130 |            1.300 | Giao thức TCP (Windows 8 Client), `initial="s0"`, độ sâu BFS 4, 4 cạnh reset về `s0`        |
+  | `models/GnuTLS_3.3.8_client_full.json`         | Automata Wiki (`raw_dot/GnuTLS_3.3.8_client_full.dot`, de Ruiter & Poll 2015)         | Complete Mealy |     15 |         180 |            2.160 | Giao thức TLS (GnuTLS 3.3.8 Client), `initial="5"`, độ sâu BFS 5, bẫy đóng kết nối (`14`)   |
+  | `models/ActiveMQ__two_client_will_retain.json` | Automata Wiki (`raw_dot/ActiveMQ__two_client_will_retain.dot`, Aichernig et al. 2021) | Complete Mealy |     18 |         162 |            1.458 | Giao thức MQTT/ActiveMQ (2 clients), `initial="s0"`, độ sâu BFS 5, 7 cạnh reset về `s0`     |
+  | `models/Dropbear-v2020.81.json`                | Automata Wiki (`raw_dot/Dropbear-v2020.81.dot`, Fiterău-Broştean et al. 2023)         | Complete Mealy |     21 |         252 |            3.024 | Giao thức SSH (Dropbear v2020.81), `initial="s0"`, độ sâu BFS 8, nhánh bắt tay/xác thực sâu |
+  - **Lý do chọn 4 benchmark trên:** Bốn mô hình đại diện cho bốn giao thức mạng và bảo mật công nghiệp khác nhau (TCP, TLS, MQTT, SSH) ở dải quy mô `13–21` trạng thái và `130–252` chuyển tiếp, có nhánh sâu và các cạnh bẫy quay lui/đóng kết nối giúp phân hóa rõ năng lực khám phá và diệt lỗi của các thuật toán dưới ngân sách $B = 3.000$.
 
-- **Các mô hình phụ trợ dùng cho kiểm thử nội bộ** *(không dùng làm số liệu benchmark chính trong bài báo)*:
+- **Các mô hình phụ trợ dùng cho kiểm thử nội bộ** _(không dùng làm số liệu benchmark chính trong bài báo)_:
   - `models/login_mini.json`: 6 states, 8 transitions, 10 pairs — dùng cho smoke test (`tests/test_smoke.py`, `src/mutation.py`).
   - `models/login.json`: 11 states, 27 transitions, 48 pairs — dùng cho unit test & kiểm thử tích hợp (`tests/test_env.py`, `tests/test_algos_n3.py`).
-  - *(Lưu ý: `models/coffeemachine.json` [6s, 24t, 96p] quá dễ ở $B = 3.000$ và `models/TCP_Linux_Server.json` [57s, 684t, 8.208p] quá lớn cho ngân sách $B = 3.000$ nên chỉ giữ lại tham khảo, không chạy thực nghiệm chính).*
+  - _(Lưu ý: `models/coffeemachine.json` [6s, 24t, 96p] quá dễ ở $B = 3.000$, `models/TCP_Linux_Server.json` [57s, 684t, 8.208p] quá lớn cho ngân sách $B = 3.000$, còn hai mô hình Partial Mealy `models/QGraph_Partial_S64_I5_id83.json` và `models/QGraph_Partial_S128_I4_id48.json` được lưu lại phục vụ unit test phụ trợ trong `tests/test_env.py`, không đưa vào đánh giá chính thức 4 benchmark của bài báo)._
 
 - **`scripts/dot_to_json.py`**: Công cụ CLI chuyển đổi file `.dot` (Mealy Machine / DFA từ Automata Wiki, hỗ trợ cả nhãn chuỗi `"..."`, nhãn bảng HTML `<...>`, nhận diện `initial` qua `__start0` / `[color="red"]` / node đầu tiên hoặc cờ `--initial`) sang JSON chuẩn:
+
   ```bash
   # Chuyển đổi 1 file cụ thể
   python scripts/dot_to_json.py --input raw_dot/example.dot --output models/example.json --name example
@@ -174,6 +179,7 @@ class Environment:
   # Chuyển đổi hàng loạt toàn bộ raw_dot/*.dot -> models/*.json và in bảng thống kê
   python scripts/dot_to_json.py
   ```
+
 - **`tests/test_env.py`**: Bộ kiểm thử `pytest` gồm 5 kịch bản kiểm tra `coverage()`, cơ chế trả thưởng, giới hạn `budget`, thu thập `get_test_suite()` và tích hợp Random Walk 200 bước trên `models/login.json`.
 
 ### 4.6. Giao diện Thuật toán của N3 (`src/algos/random_walk.py`, `ga.py`, `q_ga.py`)
@@ -228,16 +234,17 @@ def run_q_ga_mut(env: Environment, budget: int | None = None, seed: int = 1, **k
 
 - **Các tham số cấu hình chính của `run_ga()` và `run_q_ga()`:**
 
-  | Parameter | Default | Meaning |
-  |---|---:|---|
-  | `pop_size` | `12` | Kích thước quần thể trong mỗi thế hệ GA |
-  | `tournament_k` | `3` | Số cá thể tham gia đấu loại trong Tournament Selection |
-  | `crossover_rate` | `0.8` | Xác suất lai ghép một điểm cắt (Single-point Crossover) |
-  | `mutation_rate` | `1.0` | Xác suất thực hiện đột biến (Mutation) trên mỗi cá thể con |
-  | `elite_size` | `2` | Số cá thể ưu tú nhất được giữ sang thế hệ kế tiếp (Elitism) |
-  | `seeding_ratio` | `0.5` | *(Riêng `run_q_ga`)* Tỷ lệ ngân sách khả dụng dành cho Pha 1 (`Q-Seeding`) |
+  | Parameter        | Default | Meaning                                                                    |
+  | ---------------- | ------: | -------------------------------------------------------------------------- |
+  | `pop_size`       |    `12` | Kích thước quần thể trong mỗi thế hệ GA                                    |
+  | `tournament_k`   |     `3` | Số cá thể tham gia đấu loại trong Tournament Selection                     |
+  | `crossover_rate` |   `0.8` | Xác suất lai ghép một điểm cắt (Single-point Crossover)                    |
+  | `mutation_rate`  |   `1.0` | Xác suất thực hiện đột biến (Mutation) trên mỗi cá thể con                 |
+  | `elite_size`     |     `2` | Số cá thể ưu tú nhất được giữ sang thế hệ kế tiếp (Elitism)                |
+  | `seeding_ratio`  |   `0.5` | _(Riêng `run_q_ga`)_ Tỷ lệ ngân sách khả dụng dành cho Pha 1 (`Q-Seeding`) |
 
 - **Ví dụ gọi 5 thuật toán (dùng cho N2 và N4 khi tích hợp `src/run.py`):**
+
   > **Lưu ý:** Mỗi thuật toán phải được khởi chạy trên một đối tượng `Environment` độc lập để không dùng chung `total_steps`, bộ đếm `coverage()` và `test_suite`.
 
   ```python
@@ -271,7 +278,7 @@ def run_q_ga_mut(env: Environment, budget: int | None = None, seed: int = 1, **k
   suite_mut = run_q_ga_mut(env_mut, budget=500, seed=1)
   ```
 
-### 4.7. Hợp đồng Giao diện Thuật toán Q-Learning của N2 (`src/algos/qlearn.py`) *(Chốt tích hợp Sprint 1–2)*
+### 4.7. Hợp đồng Giao diện Thuật toán Q-Learning của N2 (`src/algos/qlearn.py`) _(Chốt tích hợp Sprint 1–2)_
 
 Để đảm bảo `src/algos/qlearn.py` (N2) tích hợp trực tiếp với `_try_external_qlearn()` trong `src/algos/q_ga.py` (N3) và `src/run.py` (N4), hàm `run_qlearn()` tuân thủ chữ ký và định dạng trả về sau:
 
@@ -289,7 +296,7 @@ def run_qlearn(
 ```
 
 - **Khởi tạo lạc quan & Siêu tham số đã chốt:**
-  - `q_init = 2.0` (*Optimistic Initial Values*, Sutton & Barto 2018) kết hợp `alpha = 0.5`, `gamma = 0.9`, `epsilon = 0.2` giúp triệt tiêu hiện tượng bẫy giá trị Q dương cũ (*stale positive Q-value*) khi phần thưởng khám phá cạn kiệt (`+1.0` lần đầu, `-0.05` khi lặp).
+  - `q_init = 2.0` (_Optimistic Initial Values_, Sutton & Barto 2018) kết hợp `alpha = 0.5`, `gamma = 0.9`, `epsilon = 0.2` giúp triệt tiêu hiện tượng bẫy giá trị Q dương cũ (_stale positive Q-value_) khi phần thưởng khám phá cạn kiệt (`+1.0` lần đầu, `-0.05` khi lặp).
 - **Quản lý ngân sách & tái lập (`seed`):**
   - Tính `target_budget = env.budget if budget is None else min(env.budget, env.total_steps + budget)`.
   - Dùng `random.Random(seed)` cục bộ (không gọi `random.seed()` toàn cục).
@@ -301,6 +308,7 @@ def run_qlearn(
   - Khi `return_q_data=False` (tiện cho `src/run.py` gọi đồng nhất với `run_random_walk`, `run_ga`, `run_q_ga`): trả về `env.get_test_suite()` (`list[list[str]]`), hoặc dùng trực tiếp wrapper `run_qlearn_suite()`.
 
 - **Ví dụ gọi `run_qlearn` & `run_qlearn_suite` trên mô hình benchmark chính thức:**
+
   ```python
   from src.env import Environment
   from src.algos.qlearn import run_qlearn, run_qlearn_suite
