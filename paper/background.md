@@ -75,6 +75,7 @@ Phần này trình bày ba nền tảng lý thuyết cốt lõi làm cơ sở ch
 | $r_t$                               | Phần thưởng môi trường trả về tại bước $t$                         | `+1.0` (cạnh mới), `+0.5` (cặp mới), `-0.05` (lặp/lỗi) |
 | $P(t), N, f(x)$                     | Quần thể GA ở thế hệ $t$, kích thước quần thể và hàm thích nghi    | $N = 12$ (`pop_size`)                                  |
 | $k_{\text{tour}}, p_c, p_m, N_e$    | Kích thước đấu loại, xác suất lai ghép, đột biến, số lượng Elite   | $k_{\text{tour}} = 3, p_c = 0.8, p_m = 1.0, N_e = 2$   |
+| $\rho, \epsilon_{\text{rep}}$       | Tỷ lệ ngân sách `Q-Seeding` Pha 1 và tỷ lệ khám phá `Dynamic Repair` | $\rho = 0.5$ (`1.500 + 1.500` bước), $\epsilon_{\text{rep}} = 0.2$ |
 
 #### 2.5. Phát biểu bài toán và Cầu nối sang Phương pháp đề xuất
 
@@ -86,87 +87,55 @@ Phần này trình bày ba nền tảng lý thuyết cốt lõi làm cơ sở ch
 
 ## Part 2: English Version
 
-### 2. Background
+## II. Background
 
-This section introduces the three foundational pillars underlying automated test generation for stateful software systems: deterministic finite state machines (specifically Mealy machines for real-world protocols), reinforcement learning via Q-Learning, and standard Genetic Algorithms (GAs). The formal definitions and notation established here are used consistently throughout the Proposed Methodology (Section IV) and Experimental Setup (Section V).
+This section establishes the formal definitions and algorithmic concepts used throughout the Proposed Methodology (Section IV) and Experimental Setup (Section V): deterministic Mealy machines, tabular Q-Learning, and Genetic Algorithms.
 
-#### 2.1. Finite State Machines
+### A. Finite State Machines
 
-- **Formal Definition:** In model-based testing, the behavior of reactive systems and network protocols is commonly modeled as a **Deterministic Finite State Machine (Deterministic FSM)** formulated as a **Mealy Machine** (Mealy 1955; \cite{lee1996principles}):
-  $$M = (S, s_0, I, O, \delta, \lambda)$$
-  where:
-  - $S$ is a finite set of states, with $s_0 \in S$ denoting the initial state;
-  - $I$ is a finite input alphabet representing triggering events;
-  - $O$ is a finite output alphabet representing observable responses;
-  - $\delta: S \times I \rightharpoonup S$ is the deterministic (possibly partial) state-transition function, inducing the set of valid actions at state $s$ as $A(s) = \{a \in I \mid \delta(s, a) \text{ is defined}\}$;
-  - $\lambda: S \times I \rightharpoonup O$ is the output function mapping each valid pair $(s, a)$ to its externally observable output (when explicit output labels are absent, $\lambda(s, a)$ defaults to the target state $\delta(s, a)$).
+In model-based testing, stateful software and communication protocols are commonly modeled as deterministic Finite State Machines (FSMs) in the form of Mealy machines \cite{lee1996principles}:
+$$M = (S, s_0, I, O, \delta, \lambda)$$
+where $S$ is a finite set of states, $s_0 \in S$ is the initial state, $I$ is a finite input alphabet, and $O$ is a finite output alphabet. The deterministic (possibly partial) transition function $\delta: S \times I \rightharpoonup S$ defines the set of valid input events at state $s$ as $A(s) = \{a \in I \mid \delta(s, a) \text{ is defined}\}$, while the output function $\lambda: S \times I \rightharpoonup O$ maps each valid pair $(s, a)$ to its externally observable response (defaulting to the target state $\delta(s, a)$ when explicit output labels are absent).
 
-- **Execution Sequences and Coverage Criteria:** A test case is a finite input sequence of length $k \le K$ executed from $s_0$:
-  $$w = (a_1, a_2, \dots, a_k) \in I^*, \quad k \le K$$
-  (with $K = 20$ in our experimental setup). A test suite $T = \{w_1, w_2, \dots, w_m\}$ is a collection of such test cases. Viewing the transition structure of $M$ as a directed graph, exploration effectiveness is evaluated through three structural coverage criteria obeying a strict subsumption hierarchy ($\text{TPC} \succ \text{TC} \succ \text{SC}$) \cite{lee1996principles, rechtberger2022overview}:
-  - **State Coverage ($\text{SC}$, also known as _Node Coverage / All States Coverage_):** The percentage of states in $S$ visited at least once:
-    $$\text{SC}(T) = \frac{|S_{\text{visited}}|}{|S|} \times 100\%$$
-  - **Transition Coverage ($\text{TC}$, also known as _Edge Coverage / 0-Switch / All Transitions Coverage_):** The percentage of valid transitions $e = (s, a, \delta(s, a)) \in E$ traversed at least once:
-    $$\text{TC}(T) = \frac{|E_{\text{visited}}|}{|E|} \times 100\%$$
-  - **Transition-Pair Coverage ($\text{TPC}$, also known as _Edge-Pair Coverage / 1-Switch / All Transition Pairs Coverage_):** The percentage of adjacent transition pairs $\mathcal{P}_{\text{pair}} = \{((s_1, a_1, s_2), (s_2, a_2, s_3)) \in E \times E\}$ exercised sequentially, capturing deep multi-step interactions while strictly subsuming $\text{TC}$ \cite{rechtberger2022overview}:
-    $$\text{TPC}(T) = \frac{|\mathcal{P}_{\text{visited}}|}{|\mathcal{P}_{\text{pair}}|} \times 100\%$$
-    Because structural transition coverage alone guarantees detecting only output faults and may miss state-transfer faults \cite{lee1996principles, hierons2025complete}, overall fault-detection capability is evaluated via the **Mutation Score ($\text{MS}$)** by executing $T$ against faulty copies (_mutants_) of $M$ generated by standard FSM mutation operators \cite{papadakis2019mutation}.
+A test case is a finite input sequence $w = (a_1, a_2, \dots, a_k) \in I^*$ of length $k \le K$ executed from $s_0$ (with $K = 20$ in this study), and a test suite $T = \{w_1, w_2, \dots, w_m\}$ is a set of collected test cases. Viewing $M$ as a directed graph of transitions $E = \{(s, a, \delta(s, a)) \mid a \in A(s)\}$, exploration completeness is measured by three structural coverage criteria ordered by strict subsumption ($\text{TPC} \succ \text{TC} \succ \text{SC}$) \cite{lee1996principles, rechtberger2022overview}:
+$$\text{SC}(T) = \frac{|S_{\text{visited}}|}{|S|} \times 100\%, \qquad \text{TC}(T) = \frac{|E_{\text{visited}}|}{|E|} \times 100\%, \qquad \text{TPC}(T) = \frac{|\mathcal{P}_{\text{visited}}|}{|\mathcal{P}_{\text{pair}}|} \times 100\%$$
+where $\mathcal{P}_{\text{pair}} = \{((s_1, a_1, s_2), (s_2, a_2, s_3)) \in E \times E\}$ denotes all adjacent transition pairs. Because transition coverage alone guarantees only output-fault detection and can miss state-transfer faults \cite{lee1996principles, hierons2025complete}, fault-detection effectiveness is evaluated via the Mutation Score (MS) over non-equivalent faulty copies (mutants) of $M$ \cite{papadakis2019mutation}.
 
-#### 2.2. Reinforcement Learning and Q-Learning
+### B. Reinforcement Learning and Q-Learning
 
-- **MDP Formulation:** Sequential interaction for exploring an FSM can be approximated as a **Markov Decision Process (MDP)** defined by the 5-tuple $(S, A, P, R, \gamma)$ \cite{sutton2018reinforcement}:
-  - The state set $S$ corresponds directly to the FSM states;
-  - The action set at state $s$ is the set of valid input events $A(s) \subseteq I$;
-  - The transition kernel $P(s' \mid s, a)$ is deterministic ($1$ if $s' = \delta(s, a)$ and $0$ otherwise);
-  - The immediate reward $r_{t+1} = R(s_t, a_t, s_{t+1})$ incentivizes discovering unexplored paths: $+1.0$ for a newly traversed transition, $+0.5$ for an already-visited transition that forms a new transition-pair, and $-0.05$ for a fully repeated traversal or an invalid action;
-  - The discount factor $\gamma \in [0, 1)$ weights future rewards. _(Note: because exploration rewards depend on the history of previously visited transitions and pairs across the run, using FSM states as MDP states serves as a pragmatic approximation for online exploration)._
+Sequential black-box exploration of an FSM can be formulated as an approximate Markov Decision Process (MDP) $(S, A, P, R, \gamma)$ \cite{sutton2018reinforcement}, where states correspond to $S$, actions at $s$ are valid events $A(s) \subseteq I$, transitions are deterministic ($P(\delta(s, a) \mid s, a) = 1$), and $\gamma \in [0, 1)$ is the discount factor. To reward discovering new paths, each step receives $r_{t+1} = +1.0$ for an unvisited transition, $+0.5$ for a visited transition forming an unvisited transition pair, and $-0.05$ for a repeated traversal or invalid action. Because cumulative coverage depends on global visitation history rather than $s_t$ alone, defining values over $S$ acts as a practical MDP approximation that keeps state space linear in $|S|$.
 
-- **Q-Value Update Rule:** **Q-Learning** \cite{watkins1992qlearning} is a model-free algorithm that learns an action-value table $Q(s, a)$ through interaction tuples $(s_t, a_t, r_{t+1}, s_{t+1})$ using the Bellman update:
-  $$Q(s_t, a_t) \leftarrow Q(s_t, a_t) + \alpha \left[ r_{t+1} + \gamma \max_{a \in A(s_{t+1})} Q(s_{t+1}, a) - Q(s_t, a_t) \right]$$
-  where $\alpha \in (0, 1]$ is the learning rate (default $\alpha = 0.5$) and $\gamma \in [0, 1)$ is the discount factor (default $\gamma = 0.9$), paired with optimistic initialization $Q_0(s, a) = q_{\text{init}} = 2.0$ \cite{sutton2018reinforcement}.
+Model-free Q-Learning \cite{watkins1992qlearning} maintains an action-value table $Q(s, a)$ updated after each step $(s_t, a_t, r_{t+1}, s_{t+1})$ via the Bellman rule:
+$$Q(s_t, a_t) \leftarrow Q(s_t, a_t) + \alpha \left[ r_{t+1} + \gamma \max_{a \in A(s_{t+1})} Q(s_{t+1}, a) - Q(s_t, a_t) \right]$$
+with learning rate $\alpha = 0.5$ and discount factor $\gamma = 0.9$. Because discovery bonuses are granted only once, neutral zero initialization creates stale positive values that trap greedy selection on already-covered edges. We therefore apply Optimistic Initial Values $Q_0(s, a) = q_{\text{init}} = 2.0$ \cite{sutton2018reinforcement} together with an $\epsilon$-greedy policy ($\epsilon = 0.2$), selecting a random valid action with probability $\epsilon$ and maximizing $Q(s_t, a)$ otherwise.
 
-- **Exploration–Exploitation Policy:** To prevent premature convergence on shallow branches, the agent employs an **$\epsilon$-greedy** policy \cite{sutton2018reinforcement}: at state $s_t$, it selects a valid action from $A(s_t)$ uniformly at random with probability $\epsilon$ (exploration, default $\epsilon = 0.2$), and selects an action maximizing $Q(s_t, a)$ with probability $1 - \epsilon$ (exploitation, breaking ties uniformly at random), synchronized across standalone `Q-Learning` and `Q-GA`.
+### C. Genetic Algorithms
 
-#### 2.3. Genetic Algorithms
+A Genetic Algorithm (GA) evolves a population $P(t)$ of $N$ individuals ($N = 12$) over generations, where each individual $x$ encodes a valid input sequence $w = (a_1, \dots, a_k)$ ($k \le K$), its visited state trace, and a fitness score $f(x)$. Pure GA initializes $P(0)$ via random valid rollouts and iteratively produces offspring through elitism (preserving the top $N_e = 2$ individuals), tournament selection ($k_{\text{tour}} = 3$), single-point crossover ($p_c = 0.8$), and mutation ($p_m = 1.0$). Because crossover and mutation on an FSM can invalidate downstream events along the state graph, Dynamic Repair substitutes invalid genes and extends truncated suffixes with valid actions from $A(s)$ during rollout.
 
-- **Problem Representation:** A **Genetic Algorithm (GA)** is a population-based metaheuristic inspired by natural evolution (Holland 1975; Goldberg 1989). In FSM test generation, each individual (chromosome) $x$ encodes a valid test case—comprising an executed input sequence $w = (a_1, \dots, a_k)$ with $k \le K$, its corresponding state trace, and a scalar fitness score $f(x)$. At generation $t$, the GA maintains a population $P(t)$ of $N$ individuals ($N = 12$ in `src/algos/ga.py`).
+### D. Notation Summary
 
-- **Evolutionary Cycle on FSMs:** Unlike unconstrained sequence optimization, each evolutionary generation on an FSM must preserve path feasibility:
-  1. **Initialization:** In pure GA, the initial $N$ individuals are generated entirely at random via valid rollouts of up to $K$ steps on the FSM environment (providing the baseline contrast for Q-Learning-based _Q-Seeding_ in Q-GA).
-  2. **Selection & Elitism:** Individuals are evaluated by a fitness function $f(x)$; the top $N_e$ individuals are preserved unchanged into the next generation (_Elitism_, $N_e = 2$), while parent pairs are chosen via **Tournament Selection** of size $k_{\text{tour}}$ ($k_{\text{tour}} = 3$).
-  3. **Crossover:** Parent event sequences exchange tails through **Single-point Crossover** with probability $p_c$ ($p_c = 0.8$).
-  4. **Mutation & Dynamic Repair:** With probability $p_m$ ($p_m = 1.0$), a randomly chosen gene is mutated to another valid event at its corresponding state. Because crossover and mutation can invalidate subsequent actions along the FSM graph, **Dynamic Repair** replaces invalid genes and completes truncated suffixes using valid actions from $A(s)$ during rollout. _(This purely random mutation operator serves as the direct baseline for Q-Guided Frontier Mutation in Section IV)._
+| Symbol | Meaning | Value / Role |
+| :--- | :--- | :--- |
+| $M$ | Deterministic Mealy / FSM model $(S, s_0, I, O, \delta, \lambda)$ | Target system under test |
+| $S, s_0$ | State set and initial state | Complete finite state space |
+| $I, O$ | Input event alphabet and observable output alphabet | Protocol inputs and outputs |
+| $\delta, \lambda$ | Deterministic transition function and output function | $\delta(s, a) \to s'$, $\lambda(s, a) \to o$ |
+| $A(s)$ | Valid input events at state $s$ | $\{a \in I \mid \delta(s, a) \text{ defined}\}$ |
+| $E, \mathcal{P}_{\text{pair}}$ | Valid transitions and adjacent transition pairs | Basis for TC and TPC |
+| $w, K$ | Test case (input sequence) and max episode length | $K = 20$ steps |
+| $T$ | Collected test suite | Deduplicated productive episodes |
+| $B$ | Total interaction budget per run | $B = 3,000$ steps |
+| $\text{SC}, \text{TC}, \text{TPC}, \text{MS}$ | State, Transition, Transition-Pair Coverage, Mutation Score | Percentage in $[0, 100]$ |
+| $Q(s, a), q_{\text{init}}, \alpha, \gamma, \epsilon$ | Action-value table, optimistic init, learning rate, discount, exploration | $q_{\text{init}} = 2.0, \alpha = 0.5, \gamma = 0.9, \epsilon = 0.2$ |
+| $r_t$ | Immediate exploration reward at step $t$ | $+1.0$ (new edge), $+0.5$ (new pair), $-0.05$ (repeat) |
+| $P(t), N, f(x)$ | Population at generation $t$, population size, fitness function | $N = 12$ individuals |
+| $k_{\text{tour}}, p_c, p_m, N_e$ | Tournament size, crossover rate, mutation rate, elite count | $k_{\text{tour}} = 3, p_c = 0.8, p_m = 1.0, N_e = 2$ |
+| $\rho, \epsilon_{\text{rep}}$ | Phase 1 Q-Seeding budget ratio and Dynamic Repair exploration rate | $\rho = 0.5$ ($1,500 + 1,500$ steps), $\epsilon_{\text{rep}} = 0.2$ |
 
-> **[NOTE — Implementation & Citation Notes for Section 2.3]:**
->
-> - `src/algos/ga.py` and `src/algos/q_ga.py` use the locked Sprint 3 parameters (`pop_size=12, tournament_k=3, crossover_rate=0.8, mutation_rate=1.0, elite_size=2`, with `seeding_ratio=0.5`). The exact composite fitness formula, *Q-Guided Frontier Mutation*, and Elite structural fitness re-evaluation are detailed in **Section IV (Methodology)**.
-> - `[Citation Note]`: Holland (1975) and Goldberg (1989) cover foundational GA theory; if dedicated citations are desired for _Tournament Selection_ or _Dynamic Repair_ on FSMs, please look up and add those entries to `paper/references.bib`.
+### E. Problem Formulation and Bridge to Proposed Methodology
 
-#### 2.4. Notation Summary
-
-| Symbol                              | Meaning                                                            | Value / Role in This Work                                      |
-| ----------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------- |
-| $M$                                 | Deterministic Mealy / FSM model $(S, s_0, I, O, \delta, \lambda)$  | Loaded from JSON (`src/env.py`, `src/sut.py`)                  |
-| $S, s_0$                            | State set and initial state                                        | Complete state list in JSON                                    |
-| $I, O$                              | Input event alphabet and observable Mealy output alphabet          | Parsed from `input / output` labels                            |
-| $\delta, \lambda$                   | Transition function and output function                            | $\delta(s, a) \to s'$, $\lambda(s, a) \to o$                   |
-| $A(s)$                              | Set of valid input events at state $s$                             | `env.get_valid_actions(s)`                                     |
-| $E, \mathcal{P}_{\text{pair}}$      | Set of valid transitions and consecutive transition pairs          | Used for $\text{TC}$ and $\text{TPC}$                          |
-| $w, K$                              | Test case (input sequence) and max episode length                  | $K = 20$ steps (`max_steps_per_ep`)                            |
-| $T$                                 | Collected test suite                                               | Automatically stored by `Environment`                          |
-| $B$                                 | Total interaction budget (`env.step()` calls)                      | $B = 3,000$ steps                                              |
-| $\text{SC}, \text{TC}, \text{TPC}$  | State, Transition, and Transition-Pair Coverage (%)                | Range `0.0 – 100.0`                                            |
-| $\text{MS}$                         | Mutation Score (%)                                                 | Computed by `src/mutation.py`                                  |
-| $Q(s, a), q_{\text{init}}, \alpha, \gamma, \epsilon$ | Action-value table, optimistic init, learning rate, discount, exploration | Defaults $q_{\text{init}} = 2.0, \alpha = 0.5, \gamma = 0.9, \epsilon = 0.2$ |
-| $r_t$                               | Step reward returned by `Environment`                              | `+1.0` (new edge), `+0.5` (new pair), `-0.05` (repeat/invalid) |
-| $P(t), N, f(x)$                     | GA population at generation $t$, population size, fitness function | $N = 12$ (`pop_size`)                                          |
-| $k_{\text{tour}}, p_c, p_m, N_e$    | Tournament size, crossover rate, mutation rate, elite count        | $k_{\text{tour}} = 3, p_c = 0.8, p_m = 1.0, N_e = 2$           |
-
-#### 2.5. Problem Formulation and Bridge to Proposed Methodology
-
-- **Problem Formulation:** Given a deterministic FSM/Mealy simulation environment $M$ accessed as a black box via `reset()`, `get_valid_actions(s)`, and `step(a)`, with a per-episode horizon $K = 20$ and a fixed total interaction budget $B = 3,000$ `step()` calls, the objective is to automatically construct a test suite $T = \{w_1, \dots, w_m\}$ that maximizes structural coverage (particularly $\text{TC}$ and $\text{TPC}$) and fault-detection effectiveness ($\text{MS}$) with fast convergence and low variance across independent runs.
-
-- **Bridge to Proposed Methodology:** On real-world protocol FSMs featuring deep branches and reset or connection-closing traps, standalone strategies exhibit complementary weaknesses: _Random Walk_ suffers exponential decay in probability along deep paths; standalone _Q-Learning_ converges slowly or becomes trapped exploiting local loops once exploration rewards deplete; and pure _GA_ lacks guidance during random population initialization and undirected mutation. To overcome these limitations, Section IV introduces **Q-GA**, a hybrid framework combining Q-Learning and GA, alongside two ablation variants—**Q-GA-Seed** (Q-table-guided population seeding) and **Q-GA-Mut** (Q-guided frontier mutation and dynamic repair).
+Given black-box oracle access to a deterministic FSM $M$ with episode horizon $K = 20$ and total interaction budget $B = 3,000$ steps, the objective is to generate a test suite $T$ that maximizes structural coverage (TC, TPC) and fault detection (MS) with fast convergence and low variance across independent runs. Because Random Walk decays along deep paths, standalone Q-Learning lacks sequence-level recombination after reward depletion, and Pure GA suffers from undirected initialization and mutation, Section IV introduces Q-GA along with two ablation variants, Q-GA-Seed and Q-GA-Mut, to combine step-level Q-value guidance with sequence-level evolutionary search.
 
 ---
 
