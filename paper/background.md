@@ -103,15 +103,15 @@ where $\mathcal{P}_{\text{pair}} = \{((s_1, a_1, s_2), (s_2, a_2, s_3)) \in E \t
 
 ### B. Reinforcement Learning and Q-Learning
 
-Sequential black-box exploration of an FSM can be formulated as an approximate Markov Decision Process (MDP) $(S, A, P, R, \gamma)$ \cite{sutton2018reinforcement}, where states correspond to $S$, actions at $s$ are valid events $A(s) \subseteq I$, transitions are deterministic ($P(\delta(s, a) \mid s, a) = 1$), and $\gamma \in [0, 1)$ is the discount factor. To reward discovering new paths, each step receives $r_{t+1} = +1.0$ for an unvisited transition, $+0.5$ for a visited transition forming an unvisited transition pair, and $-0.05$ for a repeated traversal or invalid action. Because cumulative coverage depends on global visitation history rather than $s_t$ alone, defining values over $S$ acts as a practical MDP approximation that keeps state space linear in $|S|$.
+Sequential black-box exploration of an FSM can be formulated as an approximate Markov Decision Process (MDP) $(S, A, P, R, \gamma)$ \cite{sutton2018reinforcement}, where states correspond to $S$, actions at $s$ are valid events $A(s) \subseteq I$, transitions are deterministic ($P(\delta(s, a) \mid s, a) = 1$), and $\gamma \in [0, 1)$ is the discount factor. To reward discovering new paths, each step receives $r_t = +1.0$ for an unvisited transition, $+0.5$ for a visited transition forming an unvisited transition pair, and $-0.05$ for a repeated traversal or invalid action. Because cumulative coverage depends on global visitation history rather than $s_t$ alone, defining values over $S$ acts as a practical MDP approximation that keeps state space linear in $|S|$.
 
-Model-free Q-Learning \cite{watkins1992qlearning} maintains an action-value table $Q(s, a)$ updated after each step $(s_t, a_t, r_{t+1}, s_{t+1})$ via the Bellman rule:
-$$Q(s_t, a_t) \leftarrow Q(s_t, a_t) + \alpha \left[ r_{t+1} + \gamma \max_{a \in A(s_{t+1})} Q(s_{t+1}, a) - Q(s_t, a_t) \right]$$
+Model-free Q-Learning \cite{watkins1992qlearning} maintains an action-value table $Q(s, a)$ updated after each step $(s_t, a_t, r_t, s_{t+1})$ via the Bellman rule:
+$$Q(s_t, a_t) \leftarrow Q(s_t, a_t) + \alpha \left[ r_t + \gamma \max_{a \in A(s_{t+1})} Q(s_{t+1}, a) - Q(s_t, a_t) \right]$$
 with learning rate $\alpha = 0.5$ and discount factor $\gamma = 0.9$. Because discovery bonuses are granted only once, neutral zero initialization creates stale positive values that trap greedy selection on already-covered edges. We therefore apply Optimistic Initial Values $Q_0(s, a) = q_{\text{init}} = 2.0$ \cite{sutton2018reinforcement} together with an $\epsilon$-greedy policy ($\epsilon = 0.2$), selecting a random valid action with probability $\epsilon$ and maximizing $Q(s_t, a)$ otherwise.
 
 ### C. Genetic Algorithms
 
-A Genetic Algorithm (GA) evolves a population $P(t)$ of $N$ individuals ($N = 12$) over generations, where each individual $x$ encodes a valid input sequence $w = (a_1, \dots, a_k)$ ($k \le K$), its visited state trace, and a fitness score $f(x)$. Pure GA initializes $P(0)$ via random valid rollouts and iteratively produces offspring through elitism (preserving the top $N_e = 2$ individuals), tournament selection ($k_{\text{tour}} = 3$), single-point crossover ($p_c = 0.8$), and mutation ($p_m = 1.0$). Because crossover and mutation on an FSM can invalidate downstream events along the state graph, Dynamic Repair substitutes invalid genes and extends truncated suffixes with valid actions from $A(s)$ during rollout.
+A Genetic Algorithm (GA) evolves a population $P_g$ of $N$ individuals ($N = 12$) over generations, where each individual $x$ encodes a valid input sequence $w = (a_1, \dots, a_k)$ ($k \le K$), its visited state trace, and a fitness score $F(x)$. Pure GA initializes $P_0$ via random valid rollouts and iteratively produces offspring through elitism (preserving the top $N_e = 2$ individuals), tournament selection ($k_{\text{tour}} = 3$), single-point crossover ($p_c = 0.8$), and mutation ($p_m = 1.0$). Because crossover and mutation on an FSM can invalidate downstream events along the state graph, Dynamic Repair substitutes invalid genes and extends truncated suffixes with valid actions from $A(s)$ during rollout.
 
 ### D. Notation Summary
 
@@ -129,7 +129,7 @@ A Genetic Algorithm (GA) evolves a population $P(t)$ of $N$ individuals ($N = 12
 | $\text{SC}, \text{TC}, \text{TPC}, \text{MS}$ | State, Transition, Transition-Pair Coverage, Mutation Score | Percentage in $[0, 100]$ |
 | $Q(s, a), q_{\text{init}}, \alpha, \gamma, \epsilon$ | Action-value table, optimistic init, learning rate, discount, exploration | $q_{\text{init}} = 2.0, \alpha = 0.5, \gamma = 0.9, \epsilon = 0.2$ |
 | $r_t$ | Immediate exploration reward at step $t$ | $+1.0$ (new edge), $+0.5$ (new pair), $-0.05$ (repeat) |
-| $P(t), N, f(x)$ | Population at generation $t$, population size, fitness function | $N = 12$ individuals |
+| $P_g, N, F(x)$ | Population at generation $g$, population size, fitness function | $N = 12$ individuals |
 | $k_{\text{tour}}, p_c, p_m, N_e$ | Tournament size, crossover rate, mutation rate, elite count | $k_{\text{tour}} = 3, p_c = 0.8, p_m = 1.0, N_e = 2$ |
 | $\rho, \epsilon_{\text{rep}}$ | Phase 1 Q-Seeding budget ratio and Dynamic Repair exploration rate | $\rho = 0.5$ ($1,500 + 1,500$ steps), $\epsilon_{\text{rep}} = 0.2$ |
 
