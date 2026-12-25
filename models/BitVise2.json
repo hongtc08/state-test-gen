@@ -1,0 +1,5222 @@
+{
+  "name": "BitVise2",
+  "initial": "s0",
+  "states": [
+    "s0",
+    "s1",
+    "s2",
+    "s3",
+    "s4",
+    "s5",
+    "s6",
+    "s7",
+    "s8",
+    "s9",
+    "s10",
+    "s11",
+    "s12",
+    "s13",
+    "s14",
+    "s15",
+    "s16",
+    "s17",
+    "s18",
+    "s19",
+    "s20",
+    "s21",
+    "s22",
+    "s23",
+    "s24",
+    "s25",
+    "s26",
+    "s27",
+    "s28",
+    "s29",
+    "s30",
+    "s31",
+    "s32",
+    "s33",
+    "s34",
+    "s35",
+    "s36",
+    "s37",
+    "s38",
+    "s39",
+    "s40",
+    "s41",
+    "s42",
+    "s43",
+    "s44",
+    "s45",
+    "s46",
+    "s47",
+    "s48",
+    "s49",
+    "s50",
+    "s51",
+    "s52",
+    "s53",
+    "s54",
+    "s55",
+    "s56",
+    "s57",
+    "s58",
+    "s59",
+    "s60",
+    "s61",
+    "s62",
+    "s63",
+    "s64",
+    "s65"
+  ],
+  "transitions": [
+    {
+      "from": "s0",
+      "event": "UA_PK_NOK",
+      "to": "s3",
+      "output": "KEXINIT_DISCONNECT"
+    },
+    {
+      "from": "s0",
+      "event": "KEX30",
+      "to": "s3",
+      "output": "KEXINIT_DISCONNECT"
+    },
+    {
+      "from": "s0",
+      "event": "SR_AUTH",
+      "to": "s3",
+      "output": "KEXINIT_DISCONNECT"
+    },
+    {
+      "from": "s0",
+      "event": "SR_CONN",
+      "to": "s3",
+      "output": "KEXINIT_DISCONNECT"
+    },
+    {
+      "from": "s0",
+      "event": "NEWKEYS",
+      "to": "s3",
+      "output": "KEXINIT_DISCONNECT"
+    },
+    {
+      "from": "s0",
+      "event": "CH_REQUEST_PTY",
+      "to": "s0",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s0",
+      "event": "CH_OPEN",
+      "to": "s1",
+      "output": "KEXINIT_DISCONNECT"
+    },
+    {
+      "from": "s0",
+      "event": "CH_DATA",
+      "to": "s0",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s0",
+      "event": "UA_PK_OK",
+      "to": "s3",
+      "output": "KEXINIT_DISCONNECT"
+    },
+    {
+      "from": "s0",
+      "event": "KEXINIT_PROCEED",
+      "to": "s2",
+      "output": "KEXINIT"
+    },
+    {
+      "from": "s0",
+      "event": "CH_CLOSE",
+      "to": "s0",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s0",
+      "event": "KEXINIT",
+      "to": "s4",
+      "output": "KEXINIT"
+    },
+    {
+      "from": "s0",
+      "event": "CH_EOF",
+      "to": "s0",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s1",
+      "event": "UA_PK_NOK",
+      "to": "s1",
+      "output": "NO_CONN"
+    },
+    {
+      "from": "s1",
+      "event": "KEX30",
+      "to": "s1",
+      "output": "NO_CONN"
+    },
+    {
+      "from": "s1",
+      "event": "SR_AUTH",
+      "to": "s1",
+      "output": "NO_CONN"
+    },
+    {
+      "from": "s1",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "NO_CONN"
+    },
+    {
+      "from": "s1",
+      "event": "NEWKEYS",
+      "to": "s1",
+      "output": "NO_CONN"
+    },
+    {
+      "from": "s1",
+      "event": "CH_REQUEST_PTY",
+      "to": "s1",
+      "output": "NO_CONN"
+    },
+    {
+      "from": "s1",
+      "event": "CH_OPEN",
+      "to": "s1",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s1",
+      "event": "CH_DATA",
+      "to": "s1",
+      "output": "NO_CONN"
+    },
+    {
+      "from": "s1",
+      "event": "UA_PK_OK",
+      "to": "s1",
+      "output": "NO_CONN"
+    },
+    {
+      "from": "s1",
+      "event": "KEXINIT_PROCEED",
+      "to": "s1",
+      "output": "NO_CONN"
+    },
+    {
+      "from": "s1",
+      "event": "CH_CLOSE",
+      "to": "s3",
+      "output": "NO_CONN"
+    },
+    {
+      "from": "s1",
+      "event": "KEXINIT",
+      "to": "s1",
+      "output": "NO_CONN"
+    },
+    {
+      "from": "s1",
+      "event": "CH_EOF",
+      "to": "s1",
+      "output": "NO_CONN"
+    },
+    {
+      "from": "s2",
+      "event": "UA_PK_NOK",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s2",
+      "event": "KEX30",
+      "to": "s4",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s2",
+      "event": "SR_AUTH",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s2",
+      "event": "SR_CONN",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s2",
+      "event": "NEWKEYS",
+      "to": "s5",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s2",
+      "event": "CH_REQUEST_PTY",
+      "to": "s2",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s2",
+      "event": "CH_OPEN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s2",
+      "event": "CH_DATA",
+      "to": "s2",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s2",
+      "event": "UA_PK_OK",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s2",
+      "event": "KEXINIT_PROCEED",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s2",
+      "event": "CH_CLOSE",
+      "to": "s2",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s2",
+      "event": "KEXINIT",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s2",
+      "event": "CH_EOF",
+      "to": "s2",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s3",
+      "event": "UA_PK_NOK",
+      "to": "s3",
+      "output": "NO_CONN"
+    },
+    {
+      "from": "s3",
+      "event": "KEX30",
+      "to": "s3",
+      "output": "NO_CONN"
+    },
+    {
+      "from": "s3",
+      "event": "SR_AUTH",
+      "to": "s3",
+      "output": "NO_CONN"
+    },
+    {
+      "from": "s3",
+      "event": "SR_CONN",
+      "to": "s3",
+      "output": "NO_CONN"
+    },
+    {
+      "from": "s3",
+      "event": "NEWKEYS",
+      "to": "s3",
+      "output": "NO_CONN"
+    },
+    {
+      "from": "s3",
+      "event": "CH_REQUEST_PTY",
+      "to": "s3",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s3",
+      "event": "CH_OPEN",
+      "to": "s1",
+      "output": "NO_CONN"
+    },
+    {
+      "from": "s3",
+      "event": "CH_DATA",
+      "to": "s3",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s3",
+      "event": "UA_PK_OK",
+      "to": "s3",
+      "output": "NO_CONN"
+    },
+    {
+      "from": "s3",
+      "event": "KEXINIT_PROCEED",
+      "to": "s3",
+      "output": "NO_CONN"
+    },
+    {
+      "from": "s3",
+      "event": "CH_CLOSE",
+      "to": "s3",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s3",
+      "event": "KEXINIT",
+      "to": "s3",
+      "output": "NO_CONN"
+    },
+    {
+      "from": "s3",
+      "event": "CH_EOF",
+      "to": "s3",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s4",
+      "event": "UA_PK_NOK",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s4",
+      "event": "KEX30",
+      "to": "s6",
+      "output": "KEX31_NEWKEYS"
+    },
+    {
+      "from": "s4",
+      "event": "SR_AUTH",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s4",
+      "event": "SR_CONN",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s4",
+      "event": "NEWKEYS",
+      "to": "s5",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s4",
+      "event": "CH_REQUEST_PTY",
+      "to": "s4",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s4",
+      "event": "CH_OPEN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s4",
+      "event": "CH_DATA",
+      "to": "s4",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s4",
+      "event": "UA_PK_OK",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s4",
+      "event": "KEXINIT_PROCEED",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s4",
+      "event": "CH_CLOSE",
+      "to": "s4",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s4",
+      "event": "KEXINIT",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s4",
+      "event": "CH_EOF",
+      "to": "s4",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s5",
+      "event": "UA_PK_NOK",
+      "to": "s5",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s5",
+      "event": "KEX30",
+      "to": "s5",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s5",
+      "event": "SR_AUTH",
+      "to": "s5",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s5",
+      "event": "SR_CONN",
+      "to": "s5",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s5",
+      "event": "NEWKEYS",
+      "to": "s5",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s5",
+      "event": "CH_REQUEST_PTY",
+      "to": "s5",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s5",
+      "event": "CH_OPEN",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s5",
+      "event": "CH_DATA",
+      "to": "s5",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s5",
+      "event": "UA_PK_OK",
+      "to": "s5",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s5",
+      "event": "KEXINIT_PROCEED",
+      "to": "s5",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s5",
+      "event": "CH_CLOSE",
+      "to": "s5",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s5",
+      "event": "KEXINIT",
+      "to": "s5",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s5",
+      "event": "CH_EOF",
+      "to": "s5",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s6",
+      "event": "UA_PK_NOK",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s6",
+      "event": "KEX30",
+      "to": "s6",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s6",
+      "event": "SR_AUTH",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s6",
+      "event": "SR_CONN",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s6",
+      "event": "NEWKEYS",
+      "to": "s8",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s6",
+      "event": "CH_REQUEST_PTY",
+      "to": "s6",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s6",
+      "event": "CH_OPEN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s6",
+      "event": "CH_DATA",
+      "to": "s6",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s6",
+      "event": "UA_PK_OK",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s6",
+      "event": "KEXINIT_PROCEED",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s6",
+      "event": "CH_CLOSE",
+      "to": "s6",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s6",
+      "event": "KEXINIT",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s6",
+      "event": "CH_EOF",
+      "to": "s6",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s7",
+      "event": "UA_PK_NOK",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s7",
+      "event": "KEX30",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s7",
+      "event": "SR_AUTH",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s7",
+      "event": "SR_CONN",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s7",
+      "event": "NEWKEYS",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s7",
+      "event": "CH_REQUEST_PTY",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s7",
+      "event": "CH_OPEN",
+      "to": "s7",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s7",
+      "event": "CH_DATA",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s7",
+      "event": "UA_PK_OK",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s7",
+      "event": "KEXINIT_PROCEED",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s7",
+      "event": "CH_CLOSE",
+      "to": "s5",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s7",
+      "event": "KEXINIT",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s7",
+      "event": "CH_EOF",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s8",
+      "event": "UA_PK_NOK",
+      "to": "s8",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s8",
+      "event": "KEX30",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s8",
+      "event": "SR_AUTH",
+      "to": "s12",
+      "output": "SR_ACCEPT"
+    },
+    {
+      "from": "s8",
+      "event": "SR_CONN",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s8",
+      "event": "NEWKEYS",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s8",
+      "event": "CH_REQUEST_PTY",
+      "to": "s8",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s8",
+      "event": "CH_OPEN",
+      "to": "s9",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s8",
+      "event": "CH_DATA",
+      "to": "s8",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s8",
+      "event": "UA_PK_OK",
+      "to": "s8",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s8",
+      "event": "KEXINIT_PROCEED",
+      "to": "s10",
+      "output": "KEXINIT"
+    },
+    {
+      "from": "s8",
+      "event": "CH_CLOSE",
+      "to": "s8",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s8",
+      "event": "KEXINIT",
+      "to": "s11",
+      "output": "KEXINIT"
+    },
+    {
+      "from": "s8",
+      "event": "CH_EOF",
+      "to": "s8",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s9",
+      "event": "UA_PK_NOK",
+      "to": "s9",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s9",
+      "event": "KEX30",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s9",
+      "event": "SR_AUTH",
+      "to": "s15",
+      "output": "SR_ACCEPT"
+    },
+    {
+      "from": "s9",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s9",
+      "event": "NEWKEYS",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s9",
+      "event": "CH_REQUEST_PTY",
+      "to": "s9",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s9",
+      "event": "CH_OPEN",
+      "to": "s9",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s9",
+      "event": "CH_DATA",
+      "to": "s9",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s9",
+      "event": "UA_PK_OK",
+      "to": "s9",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s9",
+      "event": "KEXINIT_PROCEED",
+      "to": "s13",
+      "output": "KEXINIT"
+    },
+    {
+      "from": "s9",
+      "event": "CH_CLOSE",
+      "to": "s8",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s9",
+      "event": "KEXINIT",
+      "to": "s14",
+      "output": "KEXINIT"
+    },
+    {
+      "from": "s9",
+      "event": "CH_EOF",
+      "to": "s9",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s10",
+      "event": "UA_PK_NOK",
+      "to": "s10",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s10",
+      "event": "KEX30",
+      "to": "s11",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s10",
+      "event": "SR_AUTH",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s10",
+      "event": "SR_CONN",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s10",
+      "event": "NEWKEYS",
+      "to": "s5",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s10",
+      "event": "CH_REQUEST_PTY",
+      "to": "s10",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s10",
+      "event": "CH_OPEN",
+      "to": "s13",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s10",
+      "event": "CH_DATA",
+      "to": "s10",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s10",
+      "event": "UA_PK_OK",
+      "to": "s10",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s10",
+      "event": "KEXINIT_PROCEED",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s10",
+      "event": "CH_CLOSE",
+      "to": "s10",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s10",
+      "event": "KEXINIT",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s10",
+      "event": "CH_EOF",
+      "to": "s10",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s11",
+      "event": "UA_PK_NOK",
+      "to": "s11",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s11",
+      "event": "KEX30",
+      "to": "s16",
+      "output": "KEX31_NEWKEYS"
+    },
+    {
+      "from": "s11",
+      "event": "SR_AUTH",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s11",
+      "event": "SR_CONN",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s11",
+      "event": "NEWKEYS",
+      "to": "s5",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s11",
+      "event": "CH_REQUEST_PTY",
+      "to": "s11",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s11",
+      "event": "CH_OPEN",
+      "to": "s14",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s11",
+      "event": "CH_DATA",
+      "to": "s11",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s11",
+      "event": "UA_PK_OK",
+      "to": "s11",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s11",
+      "event": "KEXINIT_PROCEED",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s11",
+      "event": "CH_CLOSE",
+      "to": "s11",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s11",
+      "event": "KEXINIT",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s11",
+      "event": "CH_EOF",
+      "to": "s11",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s12",
+      "event": "UA_PK_NOK",
+      "to": "s12",
+      "output": "UA_FAILURE"
+    },
+    {
+      "from": "s12",
+      "event": "KEX30",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s12",
+      "event": "SR_AUTH",
+      "to": "s12",
+      "output": "SR_ACCEPT"
+    },
+    {
+      "from": "s12",
+      "event": "SR_CONN",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s12",
+      "event": "NEWKEYS",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s12",
+      "event": "CH_REQUEST_PTY",
+      "to": "s12",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s12",
+      "event": "CH_OPEN",
+      "to": "s15",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s12",
+      "event": "CH_DATA",
+      "to": "s12",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s12",
+      "event": "UA_PK_OK",
+      "to": "s17",
+      "output": "UA_SUCCESS"
+    },
+    {
+      "from": "s12",
+      "event": "KEXINIT_PROCEED",
+      "to": "s18",
+      "output": "KEXINIT"
+    },
+    {
+      "from": "s12",
+      "event": "CH_CLOSE",
+      "to": "s12",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s12",
+      "event": "KEXINIT",
+      "to": "s19",
+      "output": "KEXINIT"
+    },
+    {
+      "from": "s12",
+      "event": "CH_EOF",
+      "to": "s12",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s13",
+      "event": "UA_PK_NOK",
+      "to": "s13",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s13",
+      "event": "KEX30",
+      "to": "s14",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s13",
+      "event": "SR_AUTH",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s13",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s13",
+      "event": "NEWKEYS",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s13",
+      "event": "CH_REQUEST_PTY",
+      "to": "s13",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s13",
+      "event": "CH_OPEN",
+      "to": "s13",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s13",
+      "event": "CH_DATA",
+      "to": "s13",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s13",
+      "event": "UA_PK_OK",
+      "to": "s13",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s13",
+      "event": "KEXINIT_PROCEED",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s13",
+      "event": "CH_CLOSE",
+      "to": "s10",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s13",
+      "event": "KEXINIT",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s13",
+      "event": "CH_EOF",
+      "to": "s13",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s14",
+      "event": "UA_PK_NOK",
+      "to": "s14",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s14",
+      "event": "KEX30",
+      "to": "s20",
+      "output": "KEX31_NEWKEYS"
+    },
+    {
+      "from": "s14",
+      "event": "SR_AUTH",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s14",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s14",
+      "event": "NEWKEYS",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s14",
+      "event": "CH_REQUEST_PTY",
+      "to": "s14",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s14",
+      "event": "CH_OPEN",
+      "to": "s14",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s14",
+      "event": "CH_DATA",
+      "to": "s14",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s14",
+      "event": "UA_PK_OK",
+      "to": "s14",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s14",
+      "event": "KEXINIT_PROCEED",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s14",
+      "event": "CH_CLOSE",
+      "to": "s11",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s14",
+      "event": "KEXINIT",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s14",
+      "event": "CH_EOF",
+      "to": "s14",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s15",
+      "event": "UA_PK_NOK",
+      "to": "s15",
+      "output": "UA_FAILURE"
+    },
+    {
+      "from": "s15",
+      "event": "KEX30",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s15",
+      "event": "SR_AUTH",
+      "to": "s15",
+      "output": "SR_ACCEPT"
+    },
+    {
+      "from": "s15",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s15",
+      "event": "NEWKEYS",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s15",
+      "event": "CH_REQUEST_PTY",
+      "to": "s15",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s15",
+      "event": "CH_OPEN",
+      "to": "s15",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s15",
+      "event": "CH_DATA",
+      "to": "s15",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s15",
+      "event": "UA_PK_OK",
+      "to": "s22",
+      "output": "UA_SUCCESS"
+    },
+    {
+      "from": "s15",
+      "event": "KEXINIT_PROCEED",
+      "to": "s23",
+      "output": "KEXINIT"
+    },
+    {
+      "from": "s15",
+      "event": "CH_CLOSE",
+      "to": "s12",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s15",
+      "event": "KEXINIT",
+      "to": "s21",
+      "output": "KEXINIT"
+    },
+    {
+      "from": "s15",
+      "event": "CH_EOF",
+      "to": "s15",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s16",
+      "event": "UA_PK_NOK",
+      "to": "s16",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s16",
+      "event": "KEX30",
+      "to": "s16",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s16",
+      "event": "SR_AUTH",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s16",
+      "event": "SR_CONN",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s16",
+      "event": "NEWKEYS",
+      "to": "s8",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s16",
+      "event": "CH_REQUEST_PTY",
+      "to": "s16",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s16",
+      "event": "CH_OPEN",
+      "to": "s20",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s16",
+      "event": "CH_DATA",
+      "to": "s16",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s16",
+      "event": "UA_PK_OK",
+      "to": "s16",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s16",
+      "event": "KEXINIT_PROCEED",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s16",
+      "event": "CH_CLOSE",
+      "to": "s16",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s16",
+      "event": "KEXINIT",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s16",
+      "event": "CH_EOF",
+      "to": "s16",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s17",
+      "event": "UA_PK_NOK",
+      "to": "s17",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s17",
+      "event": "KEX30",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s17",
+      "event": "SR_AUTH",
+      "to": "s17",
+      "output": "SR_ACCEPT"
+    },
+    {
+      "from": "s17",
+      "event": "SR_CONN",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s17",
+      "event": "NEWKEYS",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s17",
+      "event": "CH_REQUEST_PTY",
+      "to": "s17",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s17",
+      "event": "CH_OPEN",
+      "to": "s25",
+      "output": "CH_OPEN_SUCCESS"
+    },
+    {
+      "from": "s17",
+      "event": "CH_DATA",
+      "to": "s17",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s17",
+      "event": "UA_PK_OK",
+      "to": "s17",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s17",
+      "event": "KEXINIT_PROCEED",
+      "to": "s26",
+      "output": "KEXINIT"
+    },
+    {
+      "from": "s17",
+      "event": "CH_CLOSE",
+      "to": "s17",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s17",
+      "event": "KEXINIT",
+      "to": "s24",
+      "output": "KEXINIT"
+    },
+    {
+      "from": "s17",
+      "event": "CH_EOF",
+      "to": "s17",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s18",
+      "event": "UA_PK_NOK",
+      "to": "s27",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s18",
+      "event": "KEX30",
+      "to": "s19",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s18",
+      "event": "SR_AUTH",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s18",
+      "event": "SR_CONN",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s18",
+      "event": "NEWKEYS",
+      "to": "s5",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s18",
+      "event": "CH_REQUEST_PTY",
+      "to": "s18",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s18",
+      "event": "CH_OPEN",
+      "to": "s23",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s18",
+      "event": "CH_DATA",
+      "to": "s18",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s18",
+      "event": "UA_PK_OK",
+      "to": "s28",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s18",
+      "event": "KEXINIT_PROCEED",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s18",
+      "event": "CH_CLOSE",
+      "to": "s18",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s18",
+      "event": "KEXINIT",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s18",
+      "event": "CH_EOF",
+      "to": "s18",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s19",
+      "event": "UA_PK_NOK",
+      "to": "s29",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s19",
+      "event": "KEX30",
+      "to": "s30",
+      "output": "KEX31_NEWKEYS"
+    },
+    {
+      "from": "s19",
+      "event": "SR_AUTH",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s19",
+      "event": "SR_CONN",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s19",
+      "event": "NEWKEYS",
+      "to": "s5",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s19",
+      "event": "CH_REQUEST_PTY",
+      "to": "s19",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s19",
+      "event": "CH_OPEN",
+      "to": "s21",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s19",
+      "event": "CH_DATA",
+      "to": "s19",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s19",
+      "event": "UA_PK_OK",
+      "to": "s31",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s19",
+      "event": "KEXINIT_PROCEED",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s19",
+      "event": "CH_CLOSE",
+      "to": "s19",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s19",
+      "event": "KEXINIT",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s19",
+      "event": "CH_EOF",
+      "to": "s19",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s20",
+      "event": "UA_PK_NOK",
+      "to": "s20",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s20",
+      "event": "KEX30",
+      "to": "s20",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s20",
+      "event": "SR_AUTH",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s20",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s20",
+      "event": "NEWKEYS",
+      "to": "s9",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s20",
+      "event": "CH_REQUEST_PTY",
+      "to": "s20",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s20",
+      "event": "CH_OPEN",
+      "to": "s20",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s20",
+      "event": "CH_DATA",
+      "to": "s20",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s20",
+      "event": "UA_PK_OK",
+      "to": "s20",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s20",
+      "event": "KEXINIT_PROCEED",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s20",
+      "event": "CH_CLOSE",
+      "to": "s16",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s20",
+      "event": "KEXINIT",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s20",
+      "event": "CH_EOF",
+      "to": "s20",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s21",
+      "event": "UA_PK_NOK",
+      "to": "s33",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s21",
+      "event": "KEX30",
+      "to": "s34",
+      "output": "KEX31_NEWKEYS"
+    },
+    {
+      "from": "s21",
+      "event": "SR_AUTH",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s21",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s21",
+      "event": "NEWKEYS",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s21",
+      "event": "CH_REQUEST_PTY",
+      "to": "s21",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s21",
+      "event": "CH_OPEN",
+      "to": "s21",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s21",
+      "event": "CH_DATA",
+      "to": "s21",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s21",
+      "event": "UA_PK_OK",
+      "to": "s32",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s21",
+      "event": "KEXINIT_PROCEED",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s21",
+      "event": "CH_CLOSE",
+      "to": "s19",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s21",
+      "event": "KEXINIT",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s21",
+      "event": "CH_EOF",
+      "to": "s21",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s22",
+      "event": "UA_PK_NOK",
+      "to": "s22",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s22",
+      "event": "KEX30",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s22",
+      "event": "SR_AUTH",
+      "to": "s22",
+      "output": "SR_ACCEPT"
+    },
+    {
+      "from": "s22",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s22",
+      "event": "NEWKEYS",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s22",
+      "event": "CH_REQUEST_PTY",
+      "to": "s22",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s22",
+      "event": "CH_OPEN",
+      "to": "s22",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s22",
+      "event": "CH_DATA",
+      "to": "s22",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s22",
+      "event": "UA_PK_OK",
+      "to": "s22",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s22",
+      "event": "KEXINIT_PROCEED",
+      "to": "s36",
+      "output": "KEXINIT"
+    },
+    {
+      "from": "s22",
+      "event": "CH_CLOSE",
+      "to": "s17",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s22",
+      "event": "KEXINIT",
+      "to": "s35",
+      "output": "KEXINIT"
+    },
+    {
+      "from": "s22",
+      "event": "CH_EOF",
+      "to": "s22",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s23",
+      "event": "UA_PK_NOK",
+      "to": "s38",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s23",
+      "event": "KEX30",
+      "to": "s21",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s23",
+      "event": "SR_AUTH",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s23",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s23",
+      "event": "NEWKEYS",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s23",
+      "event": "CH_REQUEST_PTY",
+      "to": "s23",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s23",
+      "event": "CH_OPEN",
+      "to": "s23",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s23",
+      "event": "CH_DATA",
+      "to": "s23",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s23",
+      "event": "UA_PK_OK",
+      "to": "s37",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s23",
+      "event": "KEXINIT_PROCEED",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s23",
+      "event": "CH_CLOSE",
+      "to": "s18",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s23",
+      "event": "KEXINIT",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s23",
+      "event": "CH_EOF",
+      "to": "s23",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s24",
+      "event": "UA_PK_NOK",
+      "to": "s24",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s24",
+      "event": "KEX30",
+      "to": "s39",
+      "output": "KEX31_NEWKEYS"
+    },
+    {
+      "from": "s24",
+      "event": "SR_AUTH",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s24",
+      "event": "SR_CONN",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s24",
+      "event": "NEWKEYS",
+      "to": "s5",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s24",
+      "event": "CH_REQUEST_PTY",
+      "to": "s24",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s24",
+      "event": "CH_OPEN",
+      "to": "s40",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s24",
+      "event": "CH_DATA",
+      "to": "s24",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s24",
+      "event": "UA_PK_OK",
+      "to": "s24",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s24",
+      "event": "KEXINIT_PROCEED",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s24",
+      "event": "CH_CLOSE",
+      "to": "s24",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s24",
+      "event": "KEXINIT",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s24",
+      "event": "CH_EOF",
+      "to": "s24",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s25",
+      "event": "UA_PK_NOK",
+      "to": "s25",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s25",
+      "event": "KEX30",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s25",
+      "event": "SR_AUTH",
+      "to": "s25",
+      "output": "SR_ACCEPT"
+    },
+    {
+      "from": "s25",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s25",
+      "event": "NEWKEYS",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s25",
+      "event": "CH_REQUEST_PTY",
+      "to": "s25",
+      "output": "CH_SUCCESS"
+    },
+    {
+      "from": "s25",
+      "event": "CH_OPEN",
+      "to": "s25",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s25",
+      "event": "CH_DATA",
+      "to": "s41",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s25",
+      "event": "UA_PK_OK",
+      "to": "s25",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s25",
+      "event": "KEXINIT_PROCEED",
+      "to": "s43",
+      "output": "KEXINIT"
+    },
+    {
+      "from": "s25",
+      "event": "CH_CLOSE",
+      "to": "s42",
+      "output": "CH_CLOSE"
+    },
+    {
+      "from": "s25",
+      "event": "KEXINIT",
+      "to": "s45",
+      "output": "KEXINIT"
+    },
+    {
+      "from": "s25",
+      "event": "CH_EOF",
+      "to": "s44",
+      "output": "CH_CLOSE"
+    },
+    {
+      "from": "s26",
+      "event": "UA_PK_NOK",
+      "to": "s26",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s26",
+      "event": "KEX30",
+      "to": "s24",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s26",
+      "event": "SR_AUTH",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s26",
+      "event": "SR_CONN",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s26",
+      "event": "NEWKEYS",
+      "to": "s5",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s26",
+      "event": "CH_REQUEST_PTY",
+      "to": "s26",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s26",
+      "event": "CH_OPEN",
+      "to": "s46",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s26",
+      "event": "CH_DATA",
+      "to": "s26",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s26",
+      "event": "UA_PK_OK",
+      "to": "s26",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s26",
+      "event": "KEXINIT_PROCEED",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s26",
+      "event": "CH_CLOSE",
+      "to": "s26",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s26",
+      "event": "KEXINIT",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s26",
+      "event": "CH_EOF",
+      "to": "s26",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s27",
+      "event": "UA_PK_NOK",
+      "to": "s27",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s27",
+      "event": "KEX30",
+      "to": "s29",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s27",
+      "event": "SR_AUTH",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s27",
+      "event": "SR_CONN",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s27",
+      "event": "NEWKEYS",
+      "to": "s5",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s27",
+      "event": "CH_REQUEST_PTY",
+      "to": "s27",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s27",
+      "event": "CH_OPEN",
+      "to": "s38",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s27",
+      "event": "CH_DATA",
+      "to": "s27",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s27",
+      "event": "UA_PK_OK",
+      "to": "s28",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s27",
+      "event": "KEXINIT_PROCEED",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s27",
+      "event": "CH_CLOSE",
+      "to": "s27",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s27",
+      "event": "KEXINIT",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s27",
+      "event": "CH_EOF",
+      "to": "s27",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s28",
+      "event": "UA_PK_NOK",
+      "to": "s28",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s28",
+      "event": "KEX30",
+      "to": "s31",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s28",
+      "event": "SR_AUTH",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s28",
+      "event": "SR_CONN",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s28",
+      "event": "NEWKEYS",
+      "to": "s5",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s28",
+      "event": "CH_REQUEST_PTY",
+      "to": "s28",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s28",
+      "event": "CH_OPEN",
+      "to": "s46",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s28",
+      "event": "CH_DATA",
+      "to": "s28",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s28",
+      "event": "UA_PK_OK",
+      "to": "s28",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s28",
+      "event": "KEXINIT_PROCEED",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s28",
+      "event": "CH_CLOSE",
+      "to": "s28",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s28",
+      "event": "KEXINIT",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s28",
+      "event": "CH_EOF",
+      "to": "s28",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s29",
+      "event": "UA_PK_NOK",
+      "to": "s29",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s29",
+      "event": "KEX30",
+      "to": "s30",
+      "output": "KEX31_NEWKEYS_BUFFERED"
+    },
+    {
+      "from": "s29",
+      "event": "SR_AUTH",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s29",
+      "event": "SR_CONN",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s29",
+      "event": "NEWKEYS",
+      "to": "s5",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s29",
+      "event": "CH_REQUEST_PTY",
+      "to": "s29",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s29",
+      "event": "CH_OPEN",
+      "to": "s33",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s29",
+      "event": "CH_DATA",
+      "to": "s29",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s29",
+      "event": "UA_PK_OK",
+      "to": "s31",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s29",
+      "event": "KEXINIT_PROCEED",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s29",
+      "event": "CH_CLOSE",
+      "to": "s29",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s29",
+      "event": "KEXINIT",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s29",
+      "event": "CH_EOF",
+      "to": "s29",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s30",
+      "event": "UA_PK_NOK",
+      "to": "s30",
+      "output": "UA_FAILURE"
+    },
+    {
+      "from": "s30",
+      "event": "KEX30",
+      "to": "s30",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s30",
+      "event": "SR_AUTH",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s30",
+      "event": "SR_CONN",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s30",
+      "event": "NEWKEYS",
+      "to": "s12",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s30",
+      "event": "CH_REQUEST_PTY",
+      "to": "s30",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s30",
+      "event": "CH_OPEN",
+      "to": "s34",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s30",
+      "event": "CH_DATA",
+      "to": "s30",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s30",
+      "event": "UA_PK_OK",
+      "to": "s39",
+      "output": "UA_SUCCESS"
+    },
+    {
+      "from": "s30",
+      "event": "KEXINIT_PROCEED",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s30",
+      "event": "CH_CLOSE",
+      "to": "s30",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s30",
+      "event": "KEXINIT",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s30",
+      "event": "CH_EOF",
+      "to": "s30",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s31",
+      "event": "UA_PK_NOK",
+      "to": "s31",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s31",
+      "event": "KEX30",
+      "to": "s39",
+      "output": "KEX31_NEWKEYS_BUFFERED"
+    },
+    {
+      "from": "s31",
+      "event": "SR_AUTH",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s31",
+      "event": "SR_CONN",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s31",
+      "event": "NEWKEYS",
+      "to": "s5",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s31",
+      "event": "CH_REQUEST_PTY",
+      "to": "s31",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s31",
+      "event": "CH_OPEN",
+      "to": "s40",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s31",
+      "event": "CH_DATA",
+      "to": "s31",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s31",
+      "event": "UA_PK_OK",
+      "to": "s31",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s31",
+      "event": "KEXINIT_PROCEED",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s31",
+      "event": "CH_CLOSE",
+      "to": "s31",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s31",
+      "event": "KEXINIT",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s31",
+      "event": "CH_EOF",
+      "to": "s31",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s32",
+      "event": "UA_PK_NOK",
+      "to": "s32",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s32",
+      "event": "KEX30",
+      "to": "s47",
+      "output": "KEX31_NEWKEYS_BUFFERED"
+    },
+    {
+      "from": "s32",
+      "event": "SR_AUTH",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s32",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s32",
+      "event": "NEWKEYS",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s32",
+      "event": "CH_REQUEST_PTY",
+      "to": "s32",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s32",
+      "event": "CH_OPEN",
+      "to": "s32",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s32",
+      "event": "CH_DATA",
+      "to": "s32",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s32",
+      "event": "UA_PK_OK",
+      "to": "s32",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s32",
+      "event": "KEXINIT_PROCEED",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s32",
+      "event": "CH_CLOSE",
+      "to": "s31",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s32",
+      "event": "KEXINIT",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s32",
+      "event": "CH_EOF",
+      "to": "s32",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s33",
+      "event": "UA_PK_NOK",
+      "to": "s33",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s33",
+      "event": "KEX30",
+      "to": "s34",
+      "output": "KEX31_NEWKEYS_BUFFERED"
+    },
+    {
+      "from": "s33",
+      "event": "SR_AUTH",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s33",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s33",
+      "event": "NEWKEYS",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s33",
+      "event": "CH_REQUEST_PTY",
+      "to": "s33",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s33",
+      "event": "CH_OPEN",
+      "to": "s33",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s33",
+      "event": "CH_DATA",
+      "to": "s33",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s33",
+      "event": "UA_PK_OK",
+      "to": "s32",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s33",
+      "event": "KEXINIT_PROCEED",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s33",
+      "event": "CH_CLOSE",
+      "to": "s29",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s33",
+      "event": "KEXINIT",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s33",
+      "event": "CH_EOF",
+      "to": "s33",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s34",
+      "event": "UA_PK_NOK",
+      "to": "s34",
+      "output": "UA_FAILURE"
+    },
+    {
+      "from": "s34",
+      "event": "KEX30",
+      "to": "s34",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s34",
+      "event": "SR_AUTH",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s34",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s34",
+      "event": "NEWKEYS",
+      "to": "s15",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s34",
+      "event": "CH_REQUEST_PTY",
+      "to": "s34",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s34",
+      "event": "CH_OPEN",
+      "to": "s34",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s34",
+      "event": "CH_DATA",
+      "to": "s34",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s34",
+      "event": "UA_PK_OK",
+      "to": "s47",
+      "output": "UA_SUCCESS"
+    },
+    {
+      "from": "s34",
+      "event": "KEXINIT_PROCEED",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s34",
+      "event": "CH_CLOSE",
+      "to": "s30",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s34",
+      "event": "KEXINIT",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s34",
+      "event": "CH_EOF",
+      "to": "s34",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s35",
+      "event": "UA_PK_NOK",
+      "to": "s35",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s35",
+      "event": "KEX30",
+      "to": "s47",
+      "output": "KEX31_NEWKEYS"
+    },
+    {
+      "from": "s35",
+      "event": "SR_AUTH",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s35",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s35",
+      "event": "NEWKEYS",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s35",
+      "event": "CH_REQUEST_PTY",
+      "to": "s35",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s35",
+      "event": "CH_OPEN",
+      "to": "s35",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s35",
+      "event": "CH_DATA",
+      "to": "s35",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s35",
+      "event": "UA_PK_OK",
+      "to": "s35",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s35",
+      "event": "KEXINIT_PROCEED",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s35",
+      "event": "CH_CLOSE",
+      "to": "s24",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s35",
+      "event": "KEXINIT",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s35",
+      "event": "CH_EOF",
+      "to": "s35",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s36",
+      "event": "UA_PK_NOK",
+      "to": "s36",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s36",
+      "event": "KEX30",
+      "to": "s35",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s36",
+      "event": "SR_AUTH",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s36",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s36",
+      "event": "NEWKEYS",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s36",
+      "event": "CH_REQUEST_PTY",
+      "to": "s36",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s36",
+      "event": "CH_OPEN",
+      "to": "s36",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s36",
+      "event": "CH_DATA",
+      "to": "s36",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s36",
+      "event": "UA_PK_OK",
+      "to": "s36",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s36",
+      "event": "KEXINIT_PROCEED",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s36",
+      "event": "CH_CLOSE",
+      "to": "s26",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s36",
+      "event": "KEXINIT",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s36",
+      "event": "CH_EOF",
+      "to": "s36",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s37",
+      "event": "UA_PK_NOK",
+      "to": "s37",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s37",
+      "event": "KEX30",
+      "to": "s32",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s37",
+      "event": "SR_AUTH",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s37",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s37",
+      "event": "NEWKEYS",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s37",
+      "event": "CH_REQUEST_PTY",
+      "to": "s37",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s37",
+      "event": "CH_OPEN",
+      "to": "s37",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s37",
+      "event": "CH_DATA",
+      "to": "s37",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s37",
+      "event": "UA_PK_OK",
+      "to": "s37",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s37",
+      "event": "KEXINIT_PROCEED",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s37",
+      "event": "CH_CLOSE",
+      "to": "s28",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s37",
+      "event": "KEXINIT",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s37",
+      "event": "CH_EOF",
+      "to": "s37",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s38",
+      "event": "UA_PK_NOK",
+      "to": "s38",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s38",
+      "event": "KEX30",
+      "to": "s33",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s38",
+      "event": "SR_AUTH",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s38",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s38",
+      "event": "NEWKEYS",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s38",
+      "event": "CH_REQUEST_PTY",
+      "to": "s38",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s38",
+      "event": "CH_OPEN",
+      "to": "s38",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s38",
+      "event": "CH_DATA",
+      "to": "s38",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s38",
+      "event": "UA_PK_OK",
+      "to": "s37",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s38",
+      "event": "KEXINIT_PROCEED",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s38",
+      "event": "CH_CLOSE",
+      "to": "s27",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s38",
+      "event": "KEXINIT",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s38",
+      "event": "CH_EOF",
+      "to": "s38",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s39",
+      "event": "UA_PK_NOK",
+      "to": "s39",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s39",
+      "event": "KEX30",
+      "to": "s39",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s39",
+      "event": "SR_AUTH",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s39",
+      "event": "SR_CONN",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s39",
+      "event": "NEWKEYS",
+      "to": "s17",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s39",
+      "event": "CH_REQUEST_PTY",
+      "to": "s39",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s39",
+      "event": "CH_OPEN",
+      "to": "s48",
+      "output": "CH_OPEN_SUCCESS"
+    },
+    {
+      "from": "s39",
+      "event": "CH_DATA",
+      "to": "s39",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s39",
+      "event": "UA_PK_OK",
+      "to": "s39",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s39",
+      "event": "KEXINIT_PROCEED",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s39",
+      "event": "CH_CLOSE",
+      "to": "s39",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s39",
+      "event": "KEXINIT",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s39",
+      "event": "CH_EOF",
+      "to": "s39",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s40",
+      "event": "UA_PK_NOK",
+      "to": "s40",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s40",
+      "event": "KEX30",
+      "to": "s48",
+      "output": "KEX31_NEWKEYS_BUFFERED"
+    },
+    {
+      "from": "s40",
+      "event": "SR_AUTH",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s40",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s40",
+      "event": "NEWKEYS",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s40",
+      "event": "CH_REQUEST_PTY",
+      "to": "s40",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s40",
+      "event": "CH_OPEN",
+      "to": "s40",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s40",
+      "event": "CH_DATA",
+      "to": "s51",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s40",
+      "event": "UA_PK_OK",
+      "to": "s40",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s40",
+      "event": "KEXINIT_PROCEED",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s40",
+      "event": "CH_CLOSE",
+      "to": "s49",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s40",
+      "event": "KEXINIT",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s40",
+      "event": "CH_EOF",
+      "to": "s50",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s41",
+      "event": "UA_PK_NOK",
+      "to": "s41",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s41",
+      "event": "KEX30",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s41",
+      "event": "SR_AUTH",
+      "to": "s41",
+      "output": "SR_ACCEPT"
+    },
+    {
+      "from": "s41",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s41",
+      "event": "NEWKEYS",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s41",
+      "event": "CH_REQUEST_PTY",
+      "to": "s41",
+      "output": "CH_SUCCESS"
+    },
+    {
+      "from": "s41",
+      "event": "CH_OPEN",
+      "to": "s41",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s41",
+      "event": "CH_DATA",
+      "to": "s41",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s41",
+      "event": "UA_PK_OK",
+      "to": "s41",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s41",
+      "event": "KEXINIT_PROCEED",
+      "to": "s52",
+      "output": "KEXINIT"
+    },
+    {
+      "from": "s41",
+      "event": "CH_CLOSE",
+      "to": "s42",
+      "output": "CH_CLOSE"
+    },
+    {
+      "from": "s41",
+      "event": "KEXINIT",
+      "to": "s53",
+      "output": "KEXINIT"
+    },
+    {
+      "from": "s41",
+      "event": "CH_EOF",
+      "to": "s41",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s42",
+      "event": "UA_PK_NOK",
+      "to": "s42",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s42",
+      "event": "KEX30",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s42",
+      "event": "SR_AUTH",
+      "to": "s42",
+      "output": "SR_ACCEPT"
+    },
+    {
+      "from": "s42",
+      "event": "SR_CONN",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s42",
+      "event": "NEWKEYS",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s42",
+      "event": "CH_REQUEST_PTY",
+      "to": "s42",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s42",
+      "event": "CH_OPEN",
+      "to": "s25",
+      "output": "CH_OPEN_SUCCESS"
+    },
+    {
+      "from": "s42",
+      "event": "CH_DATA",
+      "to": "s42",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s42",
+      "event": "UA_PK_OK",
+      "to": "s42",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s42",
+      "event": "KEXINIT_PROCEED",
+      "to": "s54",
+      "output": "KEXINIT"
+    },
+    {
+      "from": "s42",
+      "event": "CH_CLOSE",
+      "to": "s42",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s42",
+      "event": "KEXINIT",
+      "to": "s55",
+      "output": "KEXINIT"
+    },
+    {
+      "from": "s42",
+      "event": "CH_EOF",
+      "to": "s42",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s43",
+      "event": "UA_PK_NOK",
+      "to": "s43",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s43",
+      "event": "KEX30",
+      "to": "s45",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s43",
+      "event": "SR_AUTH",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s43",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s43",
+      "event": "NEWKEYS",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s43",
+      "event": "CH_REQUEST_PTY",
+      "to": "s46",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s43",
+      "event": "CH_OPEN",
+      "to": "s43",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s43",
+      "event": "CH_DATA",
+      "to": "s52",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s43",
+      "event": "UA_PK_OK",
+      "to": "s43",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s43",
+      "event": "KEXINIT_PROCEED",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s43",
+      "event": "CH_CLOSE",
+      "to": "s57",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s43",
+      "event": "KEXINIT",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s43",
+      "event": "CH_EOF",
+      "to": "s56",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s44",
+      "event": "UA_PK_NOK",
+      "to": "s44",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s44",
+      "event": "KEX30",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s44",
+      "event": "SR_AUTH",
+      "to": "s44",
+      "output": "SR_ACCEPT"
+    },
+    {
+      "from": "s44",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s44",
+      "event": "NEWKEYS",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s44",
+      "event": "CH_REQUEST_PTY",
+      "to": "s44",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s44",
+      "event": "CH_OPEN",
+      "to": "s44",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s44",
+      "event": "CH_DATA",
+      "to": "s44",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s44",
+      "event": "UA_PK_OK",
+      "to": "s44",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s44",
+      "event": "KEXINIT_PROCEED",
+      "to": "s59",
+      "output": "KEXINIT"
+    },
+    {
+      "from": "s44",
+      "event": "CH_CLOSE",
+      "to": "s42",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s44",
+      "event": "KEXINIT",
+      "to": "s58",
+      "output": "KEXINIT"
+    },
+    {
+      "from": "s44",
+      "event": "CH_EOF",
+      "to": "s44",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s45",
+      "event": "UA_PK_NOK",
+      "to": "s45",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s45",
+      "event": "KEX30",
+      "to": "s48",
+      "output": "KEX31_NEWKEYS"
+    },
+    {
+      "from": "s45",
+      "event": "SR_AUTH",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s45",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s45",
+      "event": "NEWKEYS",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s45",
+      "event": "CH_REQUEST_PTY",
+      "to": "s40",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s45",
+      "event": "CH_OPEN",
+      "to": "s45",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s45",
+      "event": "CH_DATA",
+      "to": "s53",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s45",
+      "event": "UA_PK_OK",
+      "to": "s45",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s45",
+      "event": "KEXINIT_PROCEED",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s45",
+      "event": "CH_CLOSE",
+      "to": "s49",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s45",
+      "event": "KEXINIT",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s45",
+      "event": "CH_EOF",
+      "to": "s50",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s46",
+      "event": "UA_PK_NOK",
+      "to": "s46",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s46",
+      "event": "KEX30",
+      "to": "s40",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s46",
+      "event": "SR_AUTH",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s46",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s46",
+      "event": "NEWKEYS",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s46",
+      "event": "CH_REQUEST_PTY",
+      "to": "s46",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s46",
+      "event": "CH_OPEN",
+      "to": "s46",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s46",
+      "event": "CH_DATA",
+      "to": "s60",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s46",
+      "event": "UA_PK_OK",
+      "to": "s46",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s46",
+      "event": "KEXINIT_PROCEED",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s46",
+      "event": "CH_CLOSE",
+      "to": "s57",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s46",
+      "event": "KEXINIT",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s46",
+      "event": "CH_EOF",
+      "to": "s56",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s47",
+      "event": "UA_PK_NOK",
+      "to": "s47",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s47",
+      "event": "KEX30",
+      "to": "s47",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s47",
+      "event": "SR_AUTH",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s47",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s47",
+      "event": "NEWKEYS",
+      "to": "s22",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s47",
+      "event": "CH_REQUEST_PTY",
+      "to": "s47",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s47",
+      "event": "CH_OPEN",
+      "to": "s47",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s47",
+      "event": "CH_DATA",
+      "to": "s47",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s47",
+      "event": "UA_PK_OK",
+      "to": "s47",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s47",
+      "event": "KEXINIT_PROCEED",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s47",
+      "event": "CH_CLOSE",
+      "to": "s39",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s47",
+      "event": "KEXINIT",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s47",
+      "event": "CH_EOF",
+      "to": "s47",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s48",
+      "event": "UA_PK_NOK",
+      "to": "s48",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s48",
+      "event": "KEX30",
+      "to": "s48",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s48",
+      "event": "SR_AUTH",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s48",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s48",
+      "event": "NEWKEYS",
+      "to": "s25",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s48",
+      "event": "CH_REQUEST_PTY",
+      "to": "s48",
+      "output": "CH_SUCCESS"
+    },
+    {
+      "from": "s48",
+      "event": "CH_OPEN",
+      "to": "s48",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s48",
+      "event": "CH_DATA",
+      "to": "s61",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s48",
+      "event": "UA_PK_OK",
+      "to": "s48",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s48",
+      "event": "KEXINIT_PROCEED",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s48",
+      "event": "CH_CLOSE",
+      "to": "s63",
+      "output": "CH_CLOSE"
+    },
+    {
+      "from": "s48",
+      "event": "KEXINIT",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s48",
+      "event": "CH_EOF",
+      "to": "s62",
+      "output": "CH_CLOSE"
+    },
+    {
+      "from": "s49",
+      "event": "UA_PK_NOK",
+      "to": "s49",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s49",
+      "event": "KEX30",
+      "to": "s63",
+      "output": "KEX31_NEWKEYS_BUFFERED"
+    },
+    {
+      "from": "s49",
+      "event": "SR_AUTH",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s49",
+      "event": "SR_CONN",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s49",
+      "event": "NEWKEYS",
+      "to": "s5",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s49",
+      "event": "CH_REQUEST_PTY",
+      "to": "s49",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s49",
+      "event": "CH_OPEN",
+      "to": "s64",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s49",
+      "event": "CH_DATA",
+      "to": "s49",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s49",
+      "event": "UA_PK_OK",
+      "to": "s49",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s49",
+      "event": "KEXINIT_PROCEED",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s49",
+      "event": "CH_CLOSE",
+      "to": "s49",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s49",
+      "event": "KEXINIT",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s49",
+      "event": "CH_EOF",
+      "to": "s49",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s50",
+      "event": "UA_PK_NOK",
+      "to": "s50",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s50",
+      "event": "KEX30",
+      "to": "s62",
+      "output": "KEX31_NEWKEYS_BUFFERED"
+    },
+    {
+      "from": "s50",
+      "event": "SR_AUTH",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s50",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s50",
+      "event": "NEWKEYS",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s50",
+      "event": "CH_REQUEST_PTY",
+      "to": "s50",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s50",
+      "event": "CH_OPEN",
+      "to": "s50",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s50",
+      "event": "CH_DATA",
+      "to": "s50",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s50",
+      "event": "UA_PK_OK",
+      "to": "s50",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s50",
+      "event": "KEXINIT_PROCEED",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s50",
+      "event": "CH_CLOSE",
+      "to": "s49",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s50",
+      "event": "KEXINIT",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s50",
+      "event": "CH_EOF",
+      "to": "s50",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s51",
+      "event": "UA_PK_NOK",
+      "to": "s51",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s51",
+      "event": "KEX30",
+      "to": "s61",
+      "output": "KEX31_NEWKEYS_BUFFERED"
+    },
+    {
+      "from": "s51",
+      "event": "SR_AUTH",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s51",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s51",
+      "event": "NEWKEYS",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s51",
+      "event": "CH_REQUEST_PTY",
+      "to": "s51",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s51",
+      "event": "CH_OPEN",
+      "to": "s51",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s51",
+      "event": "CH_DATA",
+      "to": "s51",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s51",
+      "event": "UA_PK_OK",
+      "to": "s51",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s51",
+      "event": "KEXINIT_PROCEED",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s51",
+      "event": "CH_CLOSE",
+      "to": "s49",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s51",
+      "event": "KEXINIT",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s51",
+      "event": "CH_EOF",
+      "to": "s51",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s52",
+      "event": "UA_PK_NOK",
+      "to": "s52",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s52",
+      "event": "KEX30",
+      "to": "s53",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s52",
+      "event": "SR_AUTH",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s52",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s52",
+      "event": "NEWKEYS",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s52",
+      "event": "CH_REQUEST_PTY",
+      "to": "s60",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s52",
+      "event": "CH_OPEN",
+      "to": "s52",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s52",
+      "event": "CH_DATA",
+      "to": "s52",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s52",
+      "event": "UA_PK_OK",
+      "to": "s52",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s52",
+      "event": "KEXINIT_PROCEED",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s52",
+      "event": "CH_CLOSE",
+      "to": "s57",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s52",
+      "event": "KEXINIT",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s52",
+      "event": "CH_EOF",
+      "to": "s52",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s53",
+      "event": "UA_PK_NOK",
+      "to": "s53",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s53",
+      "event": "KEX30",
+      "to": "s61",
+      "output": "KEX31_NEWKEYS"
+    },
+    {
+      "from": "s53",
+      "event": "SR_AUTH",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s53",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s53",
+      "event": "NEWKEYS",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s53",
+      "event": "CH_REQUEST_PTY",
+      "to": "s51",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s53",
+      "event": "CH_OPEN",
+      "to": "s53",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s53",
+      "event": "CH_DATA",
+      "to": "s53",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s53",
+      "event": "UA_PK_OK",
+      "to": "s53",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s53",
+      "event": "KEXINIT_PROCEED",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s53",
+      "event": "CH_CLOSE",
+      "to": "s49",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s53",
+      "event": "KEXINIT",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s53",
+      "event": "CH_EOF",
+      "to": "s53",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s54",
+      "event": "UA_PK_NOK",
+      "to": "s54",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s54",
+      "event": "KEX30",
+      "to": "s55",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s54",
+      "event": "SR_AUTH",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s54",
+      "event": "SR_CONN",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s54",
+      "event": "NEWKEYS",
+      "to": "s5",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s54",
+      "event": "CH_REQUEST_PTY",
+      "to": "s54",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s54",
+      "event": "CH_OPEN",
+      "to": "s65",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s54",
+      "event": "CH_DATA",
+      "to": "s54",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s54",
+      "event": "UA_PK_OK",
+      "to": "s54",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s54",
+      "event": "KEXINIT_PROCEED",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s54",
+      "event": "CH_CLOSE",
+      "to": "s54",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s54",
+      "event": "KEXINIT",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s54",
+      "event": "CH_EOF",
+      "to": "s54",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s55",
+      "event": "UA_PK_NOK",
+      "to": "s55",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s55",
+      "event": "KEX30",
+      "to": "s63",
+      "output": "KEX31_NEWKEYS"
+    },
+    {
+      "from": "s55",
+      "event": "SR_AUTH",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s55",
+      "event": "SR_CONN",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s55",
+      "event": "NEWKEYS",
+      "to": "s5",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s55",
+      "event": "CH_REQUEST_PTY",
+      "to": "s55",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s55",
+      "event": "CH_OPEN",
+      "to": "s64",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s55",
+      "event": "CH_DATA",
+      "to": "s55",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s55",
+      "event": "UA_PK_OK",
+      "to": "s55",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s55",
+      "event": "KEXINIT_PROCEED",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s55",
+      "event": "CH_CLOSE",
+      "to": "s55",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s55",
+      "event": "KEXINIT",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s55",
+      "event": "CH_EOF",
+      "to": "s55",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s56",
+      "event": "UA_PK_NOK",
+      "to": "s56",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s56",
+      "event": "KEX30",
+      "to": "s50",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s56",
+      "event": "SR_AUTH",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s56",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s56",
+      "event": "NEWKEYS",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s56",
+      "event": "CH_REQUEST_PTY",
+      "to": "s56",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s56",
+      "event": "CH_OPEN",
+      "to": "s56",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s56",
+      "event": "CH_DATA",
+      "to": "s56",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s56",
+      "event": "UA_PK_OK",
+      "to": "s56",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s56",
+      "event": "KEXINIT_PROCEED",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s56",
+      "event": "CH_CLOSE",
+      "to": "s57",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s56",
+      "event": "KEXINIT",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s56",
+      "event": "CH_EOF",
+      "to": "s56",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s57",
+      "event": "UA_PK_NOK",
+      "to": "s57",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s57",
+      "event": "KEX30",
+      "to": "s49",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s57",
+      "event": "SR_AUTH",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s57",
+      "event": "SR_CONN",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s57",
+      "event": "NEWKEYS",
+      "to": "s5",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s57",
+      "event": "CH_REQUEST_PTY",
+      "to": "s57",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s57",
+      "event": "CH_OPEN",
+      "to": "s65",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s57",
+      "event": "CH_DATA",
+      "to": "s57",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s57",
+      "event": "UA_PK_OK",
+      "to": "s57",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s57",
+      "event": "KEXINIT_PROCEED",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s57",
+      "event": "CH_CLOSE",
+      "to": "s57",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s57",
+      "event": "KEXINIT",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s57",
+      "event": "CH_EOF",
+      "to": "s57",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s58",
+      "event": "UA_PK_NOK",
+      "to": "s58",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s58",
+      "event": "KEX30",
+      "to": "s62",
+      "output": "KEX31_NEWKEYS"
+    },
+    {
+      "from": "s58",
+      "event": "SR_AUTH",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s58",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s58",
+      "event": "NEWKEYS",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s58",
+      "event": "CH_REQUEST_PTY",
+      "to": "s58",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s58",
+      "event": "CH_OPEN",
+      "to": "s58",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s58",
+      "event": "CH_DATA",
+      "to": "s58",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s58",
+      "event": "UA_PK_OK",
+      "to": "s58",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s58",
+      "event": "KEXINIT_PROCEED",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s58",
+      "event": "CH_CLOSE",
+      "to": "s55",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s58",
+      "event": "KEXINIT",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s58",
+      "event": "CH_EOF",
+      "to": "s58",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s59",
+      "event": "UA_PK_NOK",
+      "to": "s59",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s59",
+      "event": "KEX30",
+      "to": "s58",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s59",
+      "event": "SR_AUTH",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s59",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s59",
+      "event": "NEWKEYS",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s59",
+      "event": "CH_REQUEST_PTY",
+      "to": "s59",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s59",
+      "event": "CH_OPEN",
+      "to": "s59",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s59",
+      "event": "CH_DATA",
+      "to": "s59",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s59",
+      "event": "UA_PK_OK",
+      "to": "s59",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s59",
+      "event": "KEXINIT_PROCEED",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s59",
+      "event": "CH_CLOSE",
+      "to": "s54",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s59",
+      "event": "KEXINIT",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s59",
+      "event": "CH_EOF",
+      "to": "s59",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s60",
+      "event": "UA_PK_NOK",
+      "to": "s60",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s60",
+      "event": "KEX30",
+      "to": "s51",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s60",
+      "event": "SR_AUTH",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s60",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s60",
+      "event": "NEWKEYS",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s60",
+      "event": "CH_REQUEST_PTY",
+      "to": "s60",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s60",
+      "event": "CH_OPEN",
+      "to": "s60",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s60",
+      "event": "CH_DATA",
+      "to": "s60",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s60",
+      "event": "UA_PK_OK",
+      "to": "s60",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s60",
+      "event": "KEXINIT_PROCEED",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s60",
+      "event": "CH_CLOSE",
+      "to": "s57",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s60",
+      "event": "KEXINIT",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s60",
+      "event": "CH_EOF",
+      "to": "s60",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s61",
+      "event": "UA_PK_NOK",
+      "to": "s61",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s61",
+      "event": "KEX30",
+      "to": "s61",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s61",
+      "event": "SR_AUTH",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s61",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s61",
+      "event": "NEWKEYS",
+      "to": "s41",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s61",
+      "event": "CH_REQUEST_PTY",
+      "to": "s61",
+      "output": "CH_SUCCESS"
+    },
+    {
+      "from": "s61",
+      "event": "CH_OPEN",
+      "to": "s61",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s61",
+      "event": "CH_DATA",
+      "to": "s61",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s61",
+      "event": "UA_PK_OK",
+      "to": "s61",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s61",
+      "event": "KEXINIT_PROCEED",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s61",
+      "event": "CH_CLOSE",
+      "to": "s63",
+      "output": "CH_CLOSE"
+    },
+    {
+      "from": "s61",
+      "event": "KEXINIT",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s61",
+      "event": "CH_EOF",
+      "to": "s61",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s62",
+      "event": "UA_PK_NOK",
+      "to": "s62",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s62",
+      "event": "KEX30",
+      "to": "s62",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s62",
+      "event": "SR_AUTH",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s62",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s62",
+      "event": "NEWKEYS",
+      "to": "s44",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s62",
+      "event": "CH_REQUEST_PTY",
+      "to": "s62",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s62",
+      "event": "CH_OPEN",
+      "to": "s62",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s62",
+      "event": "CH_DATA",
+      "to": "s62",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s62",
+      "event": "UA_PK_OK",
+      "to": "s62",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s62",
+      "event": "KEXINIT_PROCEED",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s62",
+      "event": "CH_CLOSE",
+      "to": "s63",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s62",
+      "event": "KEXINIT",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s62",
+      "event": "CH_EOF",
+      "to": "s62",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s63",
+      "event": "UA_PK_NOK",
+      "to": "s63",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s63",
+      "event": "KEX30",
+      "to": "s63",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s63",
+      "event": "SR_AUTH",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s63",
+      "event": "SR_CONN",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s63",
+      "event": "NEWKEYS",
+      "to": "s42",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s63",
+      "event": "CH_REQUEST_PTY",
+      "to": "s63",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s63",
+      "event": "CH_OPEN",
+      "to": "s48",
+      "output": "CH_OPEN_SUCCESS"
+    },
+    {
+      "from": "s63",
+      "event": "CH_DATA",
+      "to": "s63",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s63",
+      "event": "UA_PK_OK",
+      "to": "s63",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s63",
+      "event": "KEXINIT_PROCEED",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s63",
+      "event": "CH_CLOSE",
+      "to": "s63",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s63",
+      "event": "KEXINIT",
+      "to": "s3",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s63",
+      "event": "CH_EOF",
+      "to": "s63",
+      "output": "CH_NONE"
+    },
+    {
+      "from": "s64",
+      "event": "UA_PK_NOK",
+      "to": "s64",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s64",
+      "event": "KEX30",
+      "to": "s48",
+      "output": "KEX31_NEWKEYS_BUFFERED"
+    },
+    {
+      "from": "s64",
+      "event": "SR_AUTH",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s64",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s64",
+      "event": "NEWKEYS",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s64",
+      "event": "CH_REQUEST_PTY",
+      "to": "s64",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s64",
+      "event": "CH_OPEN",
+      "to": "s64",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s64",
+      "event": "CH_DATA",
+      "to": "s64",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s64",
+      "event": "UA_PK_OK",
+      "to": "s64",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s64",
+      "event": "KEXINIT_PROCEED",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s64",
+      "event": "CH_CLOSE",
+      "to": "s49",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s64",
+      "event": "KEXINIT",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s64",
+      "event": "CH_EOF",
+      "to": "s64",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s65",
+      "event": "UA_PK_NOK",
+      "to": "s65",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s65",
+      "event": "KEX30",
+      "to": "s64",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s65",
+      "event": "SR_AUTH",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s65",
+      "event": "SR_CONN",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s65",
+      "event": "NEWKEYS",
+      "to": "s7",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s65",
+      "event": "CH_REQUEST_PTY",
+      "to": "s65",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s65",
+      "event": "CH_OPEN",
+      "to": "s65",
+      "output": "CH_MAX"
+    },
+    {
+      "from": "s65",
+      "event": "CH_DATA",
+      "to": "s65",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s65",
+      "event": "UA_PK_OK",
+      "to": "s65",
+      "output": "UNIMPL"
+    },
+    {
+      "from": "s65",
+      "event": "KEXINIT_PROCEED",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s65",
+      "event": "CH_CLOSE",
+      "to": "s57",
+      "output": "NO_RESP"
+    },
+    {
+      "from": "s65",
+      "event": "KEXINIT",
+      "to": "s1",
+      "output": "DISCONNECT"
+    },
+    {
+      "from": "s65",
+      "event": "CH_EOF",
+      "to": "s65",
+      "output": "NO_RESP"
+    }
+  ]
+}

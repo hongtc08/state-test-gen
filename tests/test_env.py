@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from src.env import Environment
+from src.sut import INVALID_MARKER, SUT
 
 
 def _write_mini_model(tmp_path: Path) -> Path:
@@ -285,3 +286,80 @@ def test_qgraph_partial_fsm_benchmarks_valid() -> None:
 
         assert env.total_steps == 100
         assert len(env.get_test_suite()) > 0
+
+
+def test_large_automata_wiki_benchmarks_valid() -> None:
+    """Kịch bản 7: Kiểm tra 3 mô hình Mealy lớn từ Automata Wiki cho mở rộng v2."""
+    models_dir = Path(__file__).resolve().parent.parent / "models"
+    expected_specs = {
+        "OpenSSH-8.8p1.json": {
+            "states": 37,
+            "events": 12,
+            "transitions": 444,
+            "pairs": 5328,
+            "initial": "s0",
+        },
+        "TCP_Linux_Server.json": {
+            "states": 57,
+            "events": 12,
+            "transitions": 684,
+            "pairs": 8208,
+            "initial": "s0",
+        },
+        "BitVise2.json": {
+            "states": 66,
+            "events": 13,
+            "transitions": 858,
+            "pairs": 11154,
+            "initial": "s0",
+        },
+    }
+
+    rng = random.Random(21)
+    for filename, spec in expected_specs.items():
+        path = models_dir / filename
+        assert path.is_file(), f"Không tìm thấy tệp mô hình: {path}"
+
+        data = json.loads(path.read_text(encoding="utf-8"))
+        states = set(data["states"])
+        transitions = data["transitions"]
+        assert len(states) == spec["states"]
+        assert len(transitions) == spec["transitions"]
+
+        seen_keys: set[tuple[str, str]] = set()
+        events: set[str] = set()
+        for t in transitions:
+            key = (t["from"], t["event"])
+            assert key not in seen_keys, f"Phát hiện cạnh trùng {key} trong {filename}"
+            seen_keys.add(key)
+            assert t["from"] in states and t["to"] in states
+            assert isinstance(t.get("output"), str) and t["output"].strip() != ""
+            events.add(t["event"])
+
+        assert len(events) == spec["events"]
+        assert len(transitions) == spec["states"] * spec["events"]
+
+        env = Environment(str(path), budget=100, max_steps_per_ep=20, log_interval=50)
+        assert env.initial == spec["initial"]
+        assert len(env.states) == spec["states"]
+        assert len(env.all_transitions) == spec["transitions"]
+        assert len(env.all_transition_pairs) == spec["pairs"]
+
+        state = env.reset()
+        sample_actions: list[str] = []
+        while env.total_steps < env.budget:
+            valid_actions = env.get_valid_actions(state)
+            assert len(valid_actions) == spec["events"]
+            action = rng.choice(valid_actions)
+            if len(sample_actions) < 5:
+                sample_actions.append(action)
+            next_state, _, done, _ = env.step(action)
+            state = env.reset() if done else next_state
+
+        assert env.total_steps == 100
+        assert len(env.get_test_suite()) > 0
+
+        sut = SUT(path)
+        trace = sut.execute(sample_actions)
+        assert len(trace) == len(sample_actions) + 1
+        assert INVALID_MARKER not in trace
