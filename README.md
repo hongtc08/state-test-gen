@@ -6,6 +6,8 @@ Repository phục vụ thực nghiệm và bài báo nghiên cứu: **So sánh c
 
 ## 1. Cấu trúc thư mục & Phân công
 
+_(Các nhãn `N1`–`N4` là ký hiệu vai trò của 4 thành viên trong nhóm: `N1` Mô hình & Môi trường, `N2` Q-Learning, `N3` GA & Q-GA, `N4` SUT, Mutation, Runner & Phân tích thống kê.)_
+
 ```text
 state-test-gen/
 ├── README.md               # Tổng quan dự án & Hợp đồng code chính thức
@@ -25,12 +27,13 @@ state-test-gen/
 ├── raw_dot/                # [N1] File nguồn Graphviz (.dot) tải từ Automata Wiki
 ├── scripts/                # [N1] Công cụ tiện ích
 │   └── dot_to_json.py      # [N1] Chuyển đổi .dot (Mealy/DFA) sang JSON chuẩn
-├── results/                # File CSV kết quả thực nghiệm (convergence.csv, summary.csv) và biểu đồ
+├── results/                # Kết quả thực nghiệm chính thức (convergence.csv, summary.csv, official_*, stats_summary.csv, mannwhitney_results.csv, plots/; seeds 101–130) và dữ liệu tinh chỉnh sơ bộ (pilot_*, tuning_n3_grid.csv; seeds 1–5)
 ├── analysis/               # [N4] Script phân tích thống kê (Mann-Whitney U) và vẽ biểu đồ
 │   ├── stats_demo.py       # [N4] Minh họa kiểm định thống kê 30 seeds & Mann-Whitney U
 │   └── analyze_results.py  # [N4] Phân tích tổng hợp CSV, kiểm định Mann-Whitney U + A12 và xuất 2 biểu đồ IEEE (300 DPI)
-├── paper/                  # Bản thảo bài báo, bảng thuật ngữ (glossary.md), trích dẫn (references.bib)
-│   └── evaluation_protocol_n4.md  # [N4] Nháp giao thức đánh giá SUT, Mutation & Thống kê
+├── paper/                  # Bản thảo cuối (paper_final_ieee.docx), bảng thuật ngữ (glossary.md), trích dẫn (references.bib)
+│   ├── evaluation_protocol_n4.md  # [N4] Giao thức đánh giá SUT, Mutation & Thống kê
+│   └── drafts/                    # Các bản nháp thành phần rời & template cũ
 └── tests/                  # Kiểm thử tự động với pytest / unittest
     ├── test_env.py         # [N1] Kiểm thử Environment & mô hình login.json
     ├── test_qlearn.py      # [N2] Kiểm thử Q-Learning & tích hợp Q-GA

@@ -59,6 +59,7 @@ SUMMARY_METRICS: tuple[str, ...] = (
     "final_state_cov",
     "final_trans_cov",
     "final_pair_cov",
+    "norm_auc_tc",
     "steps_to_max_cov",
     "suite_size",
     "mutation_score",
@@ -68,9 +69,20 @@ SUMMARY_METRICS: tuple[str, ...] = (
 STAT_TEST_METRICS: tuple[str, ...] = (
     "final_trans_cov",
     "final_pair_cov",
-    "steps_to_max_cov",
-    "suite_size",
+    "norm_auc_tc",
     "mutation_score",
+    "suite_size",
+    "steps_to_max_cov",
+)
+
+PAPER_TABLE_METRICS: frozenset[str] = frozenset(
+    {
+        "final_trans_cov",
+        "final_pair_cov",
+        "norm_auc_tc",
+        "mutation_score",
+        "suite_size",
+    }
 )
 
 LOWER_IS_BETTER_METRICS: frozenset[str] = frozenset({"steps_to_max_cov", "suite_size"})
@@ -243,11 +255,74 @@ def _ordered_algos(algos: set[str] | list[str]) -> list[str]:
     return ordered + extras
 
 
-def compute_summary_stats(summary_rows: list[dict[str, str]]) -> list[dict[str, Any]]:
+def _compute_norm_auc_tc_map(
+    conv_rows: list[dict[str, str]],
+) -> dict[tuple[str, str, int], float]:
+    """Tính diện tích dưới đường cong Transition Coverage chuẩn hóa (0..100) cho từng (system, algo, seed)."""
+    grouped: dict[tuple[str, str, int], list[tuple[int, float]]] = {}
+    for row in conv_rows:
+        key = (row["system"], row["algo"], int(row["seed"]))
+        grouped.setdefault(key, []).append((int(row["step"]), float(row["transition_coverage"])))
+
+    auc_map: dict[tuple[str, str, int], float] = {}
+    for key, pts in grouped.items():
+        pts_sorted = sorted(pts, key=lambda item: item[0])
+        if pts_sorted[0][0] > 0:
+            pts_sorted = [(0, 0.0)] + pts_sorted
+        max_step = pts_sorted[-1][0]
+        if max_step <= 0:
+            auc_map[key] = 0.0
+            continue
+        area = sum(
+            0.5 * (pts_sorted[i][1] + pts_sorted[i - 1][1]) * (pts_sorted[i][0] - pts_sorted[i - 1][0])
+            for i in range(1, len(pts_sorted))
+        )
+        auc_map[key] = area / float(max_step)
+    return auc_map
+
+
+def _holm_bonferroni(p_values: list[float]) -> list[float]:
+    """Hiệu chỉnh kiểm định bội Holm–Bonferroni (step-down) cho danh sách p-value thô."""
+    m = len(p_values)
+    if m == 0:
+        return []
+    indexed = sorted(range(m), key=lambda i: p_values[i])
+    adjusted = [0.0] * m
+    running_max = 0.0
+    for rank, orig_idx in enumerate(indexed):
+        val = min(1.0, p_values[orig_idx] * (m - rank))
+        running_max = max(running_max, val)
+        adjusted[orig_idx] = running_max
+    return adjusted
+
+
+def _attach_norm_auc_tc(
+    summary_rows: list[dict[str, str]],
+    conv_rows: list[dict[str, str]] | None,
+) -> list[dict[str, str]]:
+    """Tạo bản sao nông của summary_rows và gắn `norm_auc_tc` nếu có convergence_rows."""
+    if not conv_rows:
+        return summary_rows
+    auc_map = _compute_norm_auc_tc_map(conv_rows)
+    enriched: list[dict[str, str]] = []
+    for row in summary_rows:
+        copy_row = dict(row)
+        key = (row["system"], row["algo"], int(row["seed"]))
+        if key in auc_map:
+            copy_row["norm_auc_tc"] = repr(auc_map[key])
+        enriched.append(copy_row)
+    return enriched
+
+
+def compute_summary_stats(
+    summary_rows: list[dict[str, str]],
+    conv_rows: list[dict[str, str]] | None = None,
+) -> list[dict[str, Any]]:
     """Tổng hợp `mean` và `std` qua các seeds cho từng `(system, algo)`."""
+    work_rows = _attach_norm_auc_tc(summary_rows, conv_rows)
     grouped: dict[tuple[str, str], list[dict[str, str]]] = {}
     systems_order: list[str] = []
-    for row in summary_rows:
+    for row in work_rows:
         sys_name = row["system"]
         algo = row["algo"]
         if sys_name not in systems_order:
@@ -265,6 +340,8 @@ def compute_summary_stats(summary_rows: list[dict[str, str]]) -> list[dict[str, 
                 "n_seeds": len(rows),
             }
             for metric in SUMMARY_METRICS:
+                if not all(metric in r for r in rows):
+                    continue
                 vals = [float(r[metric]) for r in rows]
                 mean_v, std_v = _mean_std(vals)
                 rec[f"{metric}_mean"] = round(mean_v, 4 if metric == "runtime_sec" else 2)
@@ -277,17 +354,19 @@ def compute_summary_stats(summary_rows: list[dict[str, str]]) -> list[dict[str, 
 def compute_mannwhitney_table(
     summary_rows: list[dict[str, str]],
     alpha: float = 0.05,
+    conv_rows: list[dict[str, str]] | None = None,
 ) -> list[dict[str, Any]]:
-    """Tính bảng kiểm định Mann-Whitney U cho tất cả cặp đối chiếu RQ1–RQ3."""
+    """Tính bảng kiểm định Mann-Whitney U kèm hiệu chỉnh bội Holm–Bonferroni cho RQ1–RQ3."""
+    work_rows = _attach_norm_auc_tc(summary_rows, conv_rows)
     by_sys_algo: dict[tuple[str, str], list[dict[str, str]]] = {}
     systems_order: list[str] = []
-    for row in summary_rows:
+    for row in work_rows:
         sys_name = row["system"]
         if sys_name not in systems_order:
             systems_order.append(sys_name)
         by_sys_algo.setdefault((sys_name, row["algo"]), []).append(row)
 
-    results: list[dict[str, Any]] = []
+    raw_records: list[dict[str, Any]] = []
     for sys_name in systems_order:
         for algo_a, algo_b in STAT_COMPARISON_PAIRS:
             rows_a = by_sys_algo.get((sys_name, algo_a))
@@ -296,39 +375,15 @@ def compute_mannwhitney_table(
                 continue
 
             for metric in STAT_TEST_METRICS:
+                if not (all(metric in r for r in rows_a) and all(metric in r for r in rows_b)):
+                    continue
                 vals_a = [float(r[metric]) for r in rows_a]
                 vals_b = [float(r[metric]) for r in rows_b]
                 mean_a, std_a = _mean_std(vals_a)
                 mean_b, std_b = _mean_std(vals_b)
                 u_stat, p_val = mannwhitney_u_test(vals_a, vals_b)
                 a12 = u_stat / (len(vals_a) * len(vals_b))
-                sig = p_val < alpha
-                if not sig:
-                    winner = "tie"
-                elif metric in LOWER_IS_BETTER_METRICS:
-                    if a12 < 0.5 - 1e-12:
-                        winner = algo_a
-                    elif a12 > 0.5 + 1e-12:
-                        winner = algo_b
-                    elif mean_a < mean_b:
-                        winner = algo_a
-                    elif mean_a > mean_b:
-                        winner = algo_b
-                    else:
-                        winner = "tie"
-                else:
-                    if a12 > 0.5 + 1e-12:
-                        winner = algo_a
-                    elif a12 < 0.5 - 1e-12:
-                        winner = algo_b
-                    elif mean_a > mean_b:
-                        winner = algo_a
-                    elif mean_a < mean_b:
-                        winner = algo_b
-                    else:
-                        winner = "tie"
-
-                results.append(
+                raw_records.append(
                     {
                         "system": sys_name,
                         "algo_a": algo_a,
@@ -336,18 +391,84 @@ def compute_mannwhitney_table(
                         "metric": metric,
                         "n_a": len(vals_a),
                         "n_b": len(vals_b),
-                        "mean_a": round(mean_a, 2),
-                        "std_a": round(std_a, 2),
-                        "mean_b": round(mean_b, 2),
-                        "std_b": round(std_b, 2),
-                        "diff_mean": round(mean_a - mean_b, 2),
-                        "u_stat": round(u_stat, 2),
-                        "p_value": round(p_val, 6),
-                        "a12": round(a12, 4),
-                        "significant": str(sig),
-                        "winner": winner,
+                        "mean_a": mean_a,
+                        "std_a": std_a,
+                        "mean_b": mean_b,
+                        "std_b": std_b,
+                        "u_stat": u_stat,
+                        "p_raw": p_val,
+                        "a12": a12,
                     }
                 )
+
+    # Hiệu chỉnh Holm–Bonferroni toàn cục trên 5 chỉ số báo cáo chính (m = 140),
+    # và tách riêng chỉ số kế thừa `steps_to_max_cov` để không làm nhiễu ngưỡng toàn cục.
+    paper_indices = [i for i, rec in enumerate(raw_records) if rec["metric"] in PAPER_TABLE_METRICS]
+    legacy_indices = [i for i, rec in enumerate(raw_records) if rec["metric"] not in PAPER_TABLE_METRICS]
+
+    p_holm_all = [1.0] * len(raw_records)
+    for idx_group in (paper_indices, legacy_indices):
+        if not idx_group:
+            continue
+        adj_vals = _holm_bonferroni([raw_records[i]["p_raw"] for i in idx_group])
+        for i, adj_p in zip(idx_group, adj_vals):
+            p_holm_all[i] = adj_p
+
+    results: list[dict[str, Any]] = []
+    for i, rec in enumerate(raw_records):
+        metric = rec["metric"]
+        mean_a = rec["mean_a"]
+        mean_b = rec["mean_b"]
+        a12 = rec["a12"]
+        p_raw = rec["p_raw"]
+        p_holm = p_holm_all[i]
+        sig = p_holm < alpha
+        if not sig:
+            winner = "tie"
+        elif metric in LOWER_IS_BETTER_METRICS:
+            if a12 < 0.5 - 1e-12:
+                winner = rec["algo_a"]
+            elif a12 > 0.5 + 1e-12:
+                winner = rec["algo_b"]
+            elif mean_a < mean_b:
+                winner = rec["algo_a"]
+            elif mean_a > mean_b:
+                winner = rec["algo_b"]
+            else:
+                winner = "tie"
+        else:
+            if a12 > 0.5 + 1e-12:
+                winner = rec["algo_a"]
+            elif a12 < 0.5 - 1e-12:
+                winner = rec["algo_b"]
+            elif mean_a > mean_b:
+                winner = rec["algo_a"]
+            elif mean_a < mean_b:
+                winner = rec["algo_b"]
+            else:
+                winner = "tie"
+
+        results.append(
+            {
+                "system": rec["system"],
+                "algo_a": rec["algo_a"],
+                "algo_b": rec["algo_b"],
+                "metric": metric,
+                "n_a": rec["n_a"],
+                "n_b": rec["n_b"],
+                "mean_a": round(mean_a, 2),
+                "std_a": round(rec["std_a"], 2),
+                "mean_b": round(mean_b, 2),
+                "std_b": round(rec["std_b"], 2),
+                "diff_mean": round(mean_a - mean_b, 2),
+                "u_stat": round(rec["u_stat"], 2),
+                "p_value": round(p_raw, 6),
+                "p_holm": round(p_holm, 6),
+                "a12": round(a12, 4),
+                "significant": str(sig),
+                "winner": winner,
+            }
+        )
     return results
 
 
@@ -1060,8 +1181,8 @@ def analyze_all(
     conv_rows = _read_csv_dicts(convergence_csv)
     summary_rows = _read_csv_dicts(summary_csv)
 
-    stats_rows = compute_summary_stats(summary_rows)
-    mw_rows = compute_mannwhitney_table(summary_rows, alpha=alpha)
+    stats_rows = compute_summary_stats(summary_rows, conv_rows=conv_rows)
+    mw_rows = compute_mannwhitney_table(summary_rows, alpha=alpha, conv_rows=conv_rows)
 
     _write_csv(stats_csv, stats_rows)
     _write_csv(mannwhitney_csv, mw_rows)
