@@ -18,8 +18,18 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from src.algos.ga import run_ga
-from src.algos.q_ga import run_q_ga, run_q_ga_mut, run_q_ga_seed
+from src.algos.ga import (
+    GA_TUNED_MUTATION_RATE,
+    compact_test_suite,
+    run_ga,
+    run_ga_tuned,
+)
+from src.algos.q_ga import (
+    run_q_ga,
+    run_q_ga_mut,
+    run_q_ga_nocross,
+    run_q_ga_seed,
+)
 from src.algos.random_walk import run_random_walk
 from src.env import Environment
 from src.mutation import generate_all_mutants, mutation_score
@@ -134,3 +144,124 @@ def test_edge_cases_budget_and_invalid_ratio() -> None:
 
     with pytest.raises(ValueError):
         run_q_ga(env_err, budget=100, seed=1, use_q_seeding=True, seeding_ratio=1.0)
+
+
+def _static_coverage_sets(
+    model_data: dict,
+    test_suite: list[list[str]],
+) -> tuple[set[tuple[str, str, str]], set[tuple[tuple[str, str, str], tuple[str, str, str]]]]:
+    """Mô phỏng tĩnh tập transitions và transition-pairs phủ được bởi một test suite."""
+    initial = str(model_data["initial"])
+    trans_map = {
+        (str(t["from"]), str(t["event"])): str(t["to"])
+        for t in model_data["transitions"]
+    }
+    covered_t: set[tuple[str, str, str]] = set()
+    covered_p: set[tuple[tuple[str, str, str], tuple[str, str, str]]] = set()
+    for tc in test_suite:
+        cur = initial
+        prev_edge: tuple[str, str, str] | None = None
+        for event in tc:
+            nxt = trans_map.get((cur, event))
+            if nxt is None:
+                break
+            edge = (cur, event, nxt)
+            covered_t.add(edge)
+            if prev_edge is not None:
+                covered_p.add((prev_edge, edge))
+            prev_edge = edge
+            cur = nxt
+    return covered_t, covered_p
+
+
+def test_compact_test_suite_preserves_coverage_and_zero_steps() -> None:
+    """Kịch bản 6 (v2): compact_test_suite bảo toàn 100% transitions & pairs với 0 env.step()."""
+    budget = 300
+    env = Environment(LOGIN_MODEL_PATH, budget=budget)
+    suite = run_q_ga(env, budget=budget, seed=3)
+    steps_before = env.total_steps
+
+    # Thêm các test case trùng lặp để chắc chắn có dư thừa cần nén.
+    redundant_suite = suite + suite[:3]
+    model_data = load_model(LOGIN_MODEL_PATH)
+
+    compacted_from_env = compact_test_suite(env, redundant_suite, preserve_pairs=True)
+    compacted_from_dict = compact_test_suite(model_data, redundant_suite, preserve_pairs=True)
+
+    assert env.total_steps == steps_before, "compact_test_suite không được gọi env.step()."
+    assert compacted_from_env == compacted_from_dict, "Kết quả nén phải nhất quán giữa env và dict."
+    assert len(compacted_from_env) <= len(redundant_suite)
+    assert len(compacted_from_env) <= len(suite)
+
+    orig_t, orig_p = _static_coverage_sets(model_data, redundant_suite)
+    comp_t, comp_p = _static_coverage_sets(model_data, compacted_from_env)
+    assert comp_t == orig_t, "compact_test_suite phải bảo toàn 100% transitions."
+    assert comp_p == orig_p, "compact_test_suite(preserve_pairs=True) phải bảo toàn 100% pairs."
+
+    compacted_trans_only = compact_test_suite(model_data, redundant_suite, preserve_pairs=False)
+    comp_t_only, _ = _static_coverage_sets(model_data, compacted_trans_only)
+    assert comp_t_only == orig_t
+    assert len(compacted_trans_only) <= len(compacted_from_env)
+
+
+def test_run_q_ga_nocross_budget_repro_and_no_crossover(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Kịch bản 7 (v2): run_q_ga_nocross đúng budget, tái lập theo seed và không gọi nhánh crossover."""
+    budget = 250
+    seed = 11
+
+    env1 = Environment(LOGIN_MODEL_PATH, budget=budget)
+    suite1 = run_q_ga_nocross(env1, budget=budget, seed=seed)
+    assert env1.total_steps <= budget
+    assert env1.total_steps == budget
+    assert len(suite1) >= 1
+
+    env2 = Environment(LOGIN_MODEL_PATH, budget=budget)
+    suite2 = run_q_ga_nocross(env2, budget=budget, seed=seed)
+    assert suite1 == suite2
+    assert env1.coverage() == env2.coverage()
+
+    # Xác nhận run_q_ga_nocross truyền crossover_rate=0.0 vào run_ga (tắt hẳn nhánh crossover).
+    import src.algos.q_ga as q_ga_mod
+
+    captured_rates: list[float] = []
+    orig_run_ga = q_ga_mod.run_ga
+
+    def spy_run_ga(*args, **kwargs):
+        captured_rates.append(float(kwargs.get("crossover_rate", -1.0)))
+        return orig_run_ga(*args, **kwargs)
+
+    monkeypatch.setattr(q_ga_mod, "run_ga", spy_run_ga)
+    env3 = Environment(LOGIN_MODEL_PATH, budget=budget)
+    run_q_ga_nocross(env3, budget=budget, seed=seed, crossover_rate=0.9)
+    assert captured_rates == [0.0], f"Kỳ vọng crossover_rate=0.0, nhận được {captured_rates}"
+
+
+def test_run_ga_tuned_budget_repro_and_mutation_rate(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Kịch bản 8 (v2): run_ga_tuned đúng budget, tái lập theo seed và dùng đúng p_m đã chốt."""
+    budget = 250
+    seed = 17
+
+    env1 = Environment(LOGIN_MODEL_PATH, budget=budget)
+    suite1 = run_ga_tuned(env1, budget=budget, seed=seed)
+    assert env1.total_steps <= budget
+    assert env1.total_steps == budget
+    assert len(suite1) >= 1
+
+    env2 = Environment(LOGIN_MODEL_PATH, budget=budget)
+    suite2 = run_ga_tuned(env2, budget=budget, seed=seed)
+    assert suite1 == suite2
+    assert env1.coverage() == env2.coverage()
+
+    import src.algos.ga as ga_mod
+
+    captured_pm: list[float] = []
+    orig_run_ga = ga_mod.run_ga
+
+    def spy_run_ga(*args, **kwargs):
+        captured_pm.append(float(kwargs.get("mutation_rate", -1.0)))
+        return orig_run_ga(*args, **kwargs)
+
+    monkeypatch.setattr(ga_mod, "run_ga", spy_run_ga)
+    env3 = Environment(LOGIN_MODEL_PATH, budget=budget)
+    run_ga_tuned(env3, budget=budget, seed=seed, mutation_rate=0.1)
+    assert captured_pm == [GA_TUNED_MUTATION_RATE]

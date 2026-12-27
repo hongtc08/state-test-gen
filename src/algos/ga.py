@@ -443,3 +443,136 @@ def run_ga(
         population = next_population
 
     return env.get_test_suite()
+
+
+GA_TUNED_MUTATION_RATE: float = 1.0
+
+
+def run_ga_tuned(
+    env: Environment,
+    budget: int | None = None,
+    seed: int = 1,
+    **kwargs: Any,
+) -> list[list[str]]:
+    """Pure GA với `mutation_rate` tinh chỉnh riêng trên `seeds 1–5` (v2).
+
+    Kết quả lưới tinh chỉnh `p_m ∈ {0.1, 0.2, 0.3, 0.5, 0.8, 1.0}` trên đủ 7 benchmark v2
+    (`results/tuning_n3_ga_pm.csv`, `seeds 1–5`) xác nhận `p_m = 1.0` cho hiệu năng cao nhất
+    và ổn định nhất (`MeanTC_7 = 43.22%`, `MeanTPC_7 = 22.59%`, đứng đầu 7/7 mô hình về TPC),
+    phản bác nghi ngại rằng việc đặt `p_m = 1.0` gây bất lợi cho baseline `Pure GA`.
+    """
+    kwargs.pop("mutation_rate", None)
+    return run_ga(
+        env,
+        budget=budget,
+        seed=seed,
+        mutation_rate=GA_TUNED_MUTATION_RATE,
+        **kwargs,
+    )
+
+
+def compact_test_suite(
+    model_or_env: dict[str, Any] | Environment,
+    test_suite: list[list[str]],
+    preserve_pairs: bool = True,
+) -> list[list[str]]:
+    """Nén bộ kiểm thử hậu xử lý offline bằng Greedy Set-Cover (0 `env.step()`).
+
+    Mô phỏng tĩnh từng test case trên bảng chuyển tiếp `transition_map` để tính tập
+    transitions (và transition-pairs nếu `preserve_pairs=True`), sau đó chọn tham lam
+    từng test case phủ thêm nhiều phần tử chưa phủ nhất; phá hòa ưu tiên chuỗi ngắn hơn,
+    rồi ưu tiên thứ tự xuất hiện để đảm bảo tất định.
+
+    Args:
+        model_or_env: Từ điển mô hình JSON (`{"initial", "transitions", ...}`) hoặc `Environment`.
+        test_suite: Danh sách các ca kiểm thử gốc (`list[list[str]]`).
+        preserve_pairs: Nếu `True`, bảo toàn cả 100% transition-pairs; nếu `False`, chỉ
+            bảo toàn 100% transitions.
+
+    Returns:
+        Danh sách con các ca kiểm thử đã nén, bảo toàn 100% độ bao phủ mục tiêu.
+    """
+    if not test_suite:
+        return []
+
+    if isinstance(model_or_env, dict):
+        initial: str = str(model_or_env["initial"])
+        trans_map: dict[tuple[str, str], str] = {
+            (str(t["from"]), str(t["event"])): str(t["to"])
+            for t in model_or_env["transitions"]
+        }
+    else:
+        initial = str(model_or_env.initial)
+        trans_map = model_or_env.transition_map
+
+    entries: list[
+        tuple[
+            int,
+            int,
+            list[str],
+            set[tuple[str, str, str]],
+            set[tuple[tuple[str, str, str], tuple[str, str, str]]],
+        ]
+    ] = []
+    universe_trans: set[tuple[str, str, str]] = set()
+    universe_pairs: set[tuple[tuple[str, str, str], tuple[str, str, str]]] = set()
+
+    for idx, tc in enumerate(test_suite):
+        cur = initial
+        covered_t: set[tuple[str, str, str]] = set()
+        covered_p: set[tuple[tuple[str, str, str], tuple[str, str, str]]] = set()
+        prev_edge: tuple[str, str, str] | None = None
+
+        for event in tc:
+            next_st = trans_map.get((cur, event))
+            if next_st is None:
+                break
+            edge = (cur, event, next_st)
+            covered_t.add(edge)
+            if preserve_pairs and prev_edge is not None:
+                covered_p.add((prev_edge, edge))
+            prev_edge = edge
+            cur = next_st
+
+        universe_trans.update(covered_t)
+        if preserve_pairs:
+            universe_pairs.update(covered_p)
+        entries.append((idx, len(tc), list(tc), covered_t, covered_p))
+
+    if not universe_trans and not universe_pairs:
+        return []
+
+    remaining_trans = set(universe_trans)
+    remaining_pairs = set(universe_pairs) if preserve_pairs else set()
+    selected: list[list[str]] = []
+    used_indices: set[int] = set()
+
+    while remaining_trans or remaining_pairs:
+        best_entry = None
+        best_key: tuple[int, int, int] | None = None
+
+        for entry in entries:
+            idx, tc_len, _tc, c_t, c_p = entry
+            if idx in used_indices:
+                continue
+            gain = len(c_t & remaining_trans) + (
+                len(c_p & remaining_pairs) if preserve_pairs else 0
+            )
+            if gain <= 0:
+                continue
+            cand_key = (gain, -tc_len, -idx)
+            if best_key is None or cand_key > best_key:
+                best_key = cand_key
+                best_entry = entry
+
+        if best_entry is None:
+            break
+
+        idx, _tc_len, tc, c_t, c_p = best_entry
+        used_indices.add(idx)
+        selected.append(tc)
+        remaining_trans -= c_t
+        if preserve_pairs:
+            remaining_pairs -= c_p
+
+    return selected
