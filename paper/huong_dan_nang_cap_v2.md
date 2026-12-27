@@ -184,6 +184,43 @@ Mọi agent trước khi sửa code hoặc chạy thực nghiệm **bắt buộc
 | **Chặng 2 (Ngày 4–6): Chạy 30 Seeds** | - Cả nhóm chia máy chạy `src/run.py` trên **`seeds 101–130`** (mỗi người phụ trách 1–2 benchmark, xuất CSV riêng rồi gom)<br>- **N4:** gộp CSV, chạy `analysis/analyze_results.py` | Đủ 100% lượt chạy `seeds 101–130`, có `stats_summary.csv`, `mannwhitney_results.csv` và biểu đồ 300 DPI mới |
 | **Chặng 3 (Ngày 7–9): Cập nhật & Cắt bài** | - Từng người cập nhật phần bài báo mình phụ trách theo số liệu mới<br>- **N1:** chèn link GitHub<br>- **N4 + N3:** ghép `paper_final_ieee.docx`, kiểm số chéo 100%, cắt về đúng page limit hội nghị | Bản v2 sạch, đúng page limit, xuất PDF không vỡ cột/hình/bảng |
 
+### 5.2. Phân công & Lệnh chạy chính thức Chặng 2 (`seeds 101–130`, 1.680 runs)
+
+> **Lưu ý về 8 cấu hình thuật toán:** Chạy `random_walk,ga,qlearn,q_ga,q_ga_seed,q_ga_mut,q_ga_nocross,q_ga_adap` (bỏ `ga_tuned` vì kết quả tuning trên `seeds 1–5` trong `results/tuning_n3_ga_pm.csv` đã xác nhận `GA_TUNED_MUTATION_RATE = 1.0`, trùng đúng giá trị mặc định của `run_ga()` — tránh chạy lặp và không nhân đôi phép thử Holm–Bonferroni `m`).  
+> **Lưu ý tên file:** Mọi kết quả v2 lưu vào tiền tố `results/v2_*` riêng để **không ghi đè** dữ liệu v1 (`results/summary.csv`, `results/convergence.csv`).
+
+| Thành viên | Nhánh | Benchmark phụ trách | Ngân sách | Số dòng `summary` / `conv` | Trạng thái |
+| --- | --- | --- | :---: | :---: | :---: |
+| **N1 — Hà Thảo Tiên** | `n1-env` | `ActiveMQ__two_client_will_retain` + `TCP_Linux_Server` | `3,000` / `10,000` | `240` / `14,400` và `240` / `48,000` | Chờ chạy |
+| **N2 — Nguyễn Hoàn Hải** | `n2-qlearn` | `GnuTLS_3.3.8_client_full` + `OpenSSH-8.8p1` | `3,000` / `10,000` | `240` / `14,400` và `240` / `48,000` | Chờ chạy |
+| **N3 — Trần Phương Ánh Vân** | `n3-ga` | `TCP_Windows8_Client` + `Dropbear-v2020.81` | `3,000` / `3,000` | `240` / `14,400` và `240` / `14,400` | Chờ chạy |
+| **N4 — Tăng Chấn Hồng** | `n4-sut` | `BitVise2` (+ gom 7 cặp CSV chạy `analyze_results.py`) | `10,000` | `240` / `48,000` | **Đã chạy xong** |
+
+**Lệnh chạy copy-paste theo từng thành viên** *(nhớ `git pull origin main` mới nhất trước khi chạy)*:
+
+```bash
+# N1 — Hà Thảo Tiên (480 runs)
+python src/run.py --system ActiveMQ__two_client_will_retain --algo random_walk,ga,qlearn,q_ga,q_ga_seed,q_ga_mut,q_ga_nocross,q_ga_adap --seeds 101-130 --budget 3000 --summary-csv results/v2_activemq_summary.csv --convergence-csv results/v2_activemq_conv.csv
+python src/run.py --system TCP_Linux_Server --algo random_walk,ga,qlearn,q_ga,q_ga_seed,q_ga_mut,q_ga_nocross,q_ga_adap --seeds 101-130 --budget 10000 --summary-csv results/v2_tcp_linux_summary.csv --convergence-csv results/v2_tcp_linux_conv.csv
+
+# N2 — Nguyễn Hoàn Hải (480 runs)
+python src/run.py --system GnuTLS_3.3.8_client_full --algo random_walk,ga,qlearn,q_ga,q_ga_seed,q_ga_mut,q_ga_nocross,q_ga_adap --seeds 101-130 --budget 3000 --summary-csv results/v2_gnutls_summary.csv --convergence-csv results/v2_gnutls_conv.csv
+python src/run.py --system OpenSSH-8.8p1 --algo random_walk,ga,qlearn,q_ga,q_ga_seed,q_ga_mut,q_ga_nocross,q_ga_adap --seeds 101-130 --budget 10000 --summary-csv results/v2_openssh_summary.csv --convergence-csv results/v2_openssh_conv.csv
+
+# N3 — Trần Phương Ánh Vân (480 runs)
+python src/run.py --system TCP_Windows8_Client --algo random_walk,ga,qlearn,q_ga,q_ga_seed,q_ga_mut,q_ga_nocross,q_ga_adap --seeds 101-130 --budget 3000 --summary-csv results/v2_tcp_win8_summary.csv --convergence-csv results/v2_tcp_win8_conv.csv
+python src/run.py --system Dropbear-v2020.81 --algo random_walk,ga,qlearn,q_ga,q_ga_seed,q_ga_mut,q_ga_nocross,q_ga_adap --seeds 101-130 --budget 3000 --summary-csv results/v2_dropbear_summary.csv --convergence-csv results/v2_dropbear_conv.csv
+
+# N4 — Tăng Chấn Hồng (240 runs — ĐÃ HOÀN TẤT)
+python src/run.py --system BitVise2 --algo random_walk,ga,qlearn,q_ga,q_ga_seed,q_ga_mut,q_ga_nocross,q_ga_adap --seeds 101-130 --budget 10000 --summary-csv results/v2_bitvise2_summary.csv --convergence-csv results/v2_bitvise2_conv.csv
+```
+
+**Quy trình nộp CSV Chặng 2:**
+1. Pull `main` mới nhất trước khi chạy.
+2. Chạy xong, kiểm tra file `*_summary.csv` có đúng **`240` dòng dữ liệu** (`0` ô rỗng/NaN) và file `*_conv.csv` có đúng **`14,400` dòng** (mô hình `B = 3,000`) hoặc **`48,000` dòng** (mô hình `B = 10,000`).
+3. Chỉ commit đúng 2 cặp file `results/v2_*_{summary,conv}.csv` của mình trên nhánh riêng rồi mở PR vào `main`.
+4. Sau khi đủ 7 cặp CSV trên `main`, N4 gộp thành `results/v2_summary.csv` & `results/v2_convergence.csv` và chạy `analysis/analyze_results.py` để xuất bảng thống kê, Holm–Bonferroni và biểu đồ 300 DPI.
+
 ---
 
 ## 6. Checklist Nhanh Trước Khi Tạo PR
