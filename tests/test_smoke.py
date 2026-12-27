@@ -10,9 +10,20 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from analysis.analyze_results import analyze_all, compute_mannwhitney_table
+from analysis.analyze_results import (
+    PAPER_TABLE_METRICS,
+    analyze_all,
+    compute_mannwhitney_table,
+)
+from src.env import Environment
 from src.mutation import (
+    _build_base_outcome_map,
+    _build_valid_events_map,
+    _check_distinguishable,
+    _compute_state_distances,
     audit_model_mutants,
+    deep_mutation_score,
+    evaluate_suite_mutation_breakdown,
     filter_non_equivalent_mutants,
     generate_all_mutants,
     is_distinguishable_mutant,
@@ -20,6 +31,7 @@ from src.mutation import (
     mutation_score,
     mutate_add_transition,
     mutate_change_event,
+    mutate_change_output,
     mutate_change_target,
     mutate_delete_transition,
 )
@@ -27,7 +39,9 @@ from src.run import (
     CANONICAL_ALGOS,
     CONVERGENCE_HEADER,
     SUMMARY_HEADER,
+    compact_suite_offline,
     expand_systems,
+    resolve_system_budget,
     run_experiments,
 )
 from src.sut import SUT, load_model
@@ -282,6 +296,220 @@ class TestRepoAndMutation(unittest.TestCase):
             for key, plot_path in analysis["plot_paths"].items():
                 self.assertTrue(plot_path.is_file() and plot_path.stat().st_size > 0, f"Thieu plot {key}")
             self.assertEqual(analysis["plot_paths"]["convergence_png"].read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
+
+    def test_change_output_sampling_and_fast_bfs_parity(self) -> None:
+        self.assertEqual(len(mutate_change_output(self.model)), 0)
+
+        coffee = load_model(self.root / "models" / "coffeemachine.json")
+        self.assertEqual(len(mutate_change_output(coffee)), 48)
+
+        tcp = load_model(self.root / "models" / "TCP_Windows8_Client.json")
+        tcp_co = mutate_change_output(tcp)
+        self.assertEqual(len(tcp_co), 1430)
+
+        # Lấy mẫu xác định theo seed cho max_per_edge và max_total
+        s1 = mutate_change_output(tcp, max_per_edge=2, seed=42)
+        s2 = mutate_change_output(tcp, max_per_edge=2, seed=42)
+        self.assertEqual(len(s1), len(tcp["transitions"]) * 2)
+        self.assertEqual(
+            [m["mutant_desc"] for m in s1],
+            [m["mutant_desc"] for m in s2],
+        )
+
+        cap1 = mutate_change_output(tcp, max_total=100, seed=7)
+        cap2 = mutate_change_output(tcp, max_total=100, seed=7)
+        self.assertEqual(len(cap1), 100)
+        self.assertEqual(
+            [m["mutant_desc"] for m in cap1],
+            [m["mutant_desc"] for m in cap2],
+        )
+
+        tcp_report_5op = audit_model_mutants(tcp, include_change_output=True)
+        self.assertEqual(tcp_report_5op["total"], 3120)
+        self.assertEqual(tcp_report_5op["valid_mutants"], 3120)
+        self.assertEqual(tcp_report_5op["filtered_out"], 0)
+        self.assertEqual(tcp_report_5op["by_operator_valid"]["change_output"], 1430)
+
+        # Kiểm chứng tương đương tuyệt đối giữa fast single-delta BFS và general BFS
+        for name in ("login.json", "coffeemachine.json"):
+            m_data = load_model(self.root / "models" / name)
+            init_orig = m_data["initial"]
+            base_map = _build_base_outcome_map(m_data)
+            valid_by_state = _build_valid_events_map(m_data)
+            all_events = sorted({t["event"] for t in m_data["transitions"]})
+            state_dist = _compute_state_distances(init_orig, base_map, valid_by_state)
+            all_muts = generate_all_mutants(m_data, include_change_output=True)
+            for mut in all_muts:
+                fast_res = _check_distinguishable(
+                    init_orig=init_orig,
+                    base_map=base_map,
+                    valid_by_state=valid_by_state,
+                    all_events=all_events,
+                    mutant_model=mut,
+                    valid_only=True,
+                    max_depth=20,
+                    state_dist=state_dist,
+                    use_fast_single_delta=True,
+                )
+                slow_res = _check_distinguishable(
+                    init_orig=init_orig,
+                    base_map=base_map,
+                    valid_by_state=valid_by_state,
+                    all_events=all_events,
+                    mutant_model=mut,
+                    valid_only=True,
+                    max_depth=20,
+                    state_dist=None,
+                    use_fast_single_delta=False,
+                )
+                self.assertEqual(
+                    fast_res,
+                    slow_res,
+                    msg=f"Sai lệch fast vs general BFS ở {name}: {mut['mutant_desc']}",
+                )
+
+    def test_deep_mutation_score_and_breakdown(self) -> None:
+        mini_muts, _ = filter_non_equivalent_mutants(self.model, valid_only=True, max_depth=20)
+        self.assertIsNone(
+            deep_mutation_score(self.model, mini_muts, [["input_user", "pass_ok"]], min_depth_threshold=5)
+        )
+
+        tcp = load_model(self.root / "models" / "TCP_Windows8_Client.json")
+        tcp_muts, tcp_stats = filter_non_equivalent_mutants(
+            tcp,
+            valid_only=True,
+            max_depth=20,
+            include_change_output=True,
+            deep_min_depth=5,
+        )
+        self.assertEqual(tcp_stats["deep_valid_mutants"], 1203)
+
+        env = Environment(str(self.root / "models" / "TCP_Windows8_Client.json"), budget=200)
+        from src.algos import run_random_walk
+
+        suite = run_random_walk(env, budget=200, seed=1)
+        breakdown = evaluate_suite_mutation_breakdown(tcp, tcp_muts, suite, deep_min_depth=5)
+
+        struct_muts = [m for m in tcp_muts if m["mutant_operator"] != "change_output"]
+        out_muts = [m for m in tcp_muts if m["mutant_operator"] == "change_output"]
+        deep_muts = [m for m in tcp_muts if m["min_depth_to_kill"] >= 5]
+
+        self.assertAlmostEqual(
+            float(breakdown["mutation_score"] or 0.0),
+            mutation_score(tcp, tcp_muts, suite),
+            places=9,
+        )
+        self.assertAlmostEqual(
+            float(breakdown["ms_structural"] or 0.0),
+            mutation_score(tcp, struct_muts, suite),
+            places=9,
+        )
+        self.assertAlmostEqual(
+            float(breakdown["ms_change_output"] or 0.0),
+            mutation_score(tcp, out_muts, suite),
+            places=9,
+        )
+        self.assertAlmostEqual(
+            float(breakdown["deep_ms"] or 0.0),
+            mutation_score(tcp, deep_muts, suite),
+            places=9,
+        )
+        self.assertAlmostEqual(
+            float(deep_mutation_score(tcp, tcp_muts, suite, min_depth_threshold=5) or 0.0),
+            mutation_score(tcp, deep_muts, suite),
+            places=9,
+        )
+
+    def test_v2_runner_compaction_and_analysis(self) -> None:
+        self.assertEqual(len(expand_systems("large")), 3)
+        self.assertEqual(len(expand_systems("official_v2")), 7)
+
+        tcp = load_model(self.root / "models" / "TCP_Windows8_Client.json")
+        ssh = load_model(self.root / "models" / "OpenSSH-8.8p1.json")
+        self.assertEqual(resolve_system_budget(tcp, budget="auto"), 3000)
+        self.assertEqual(resolve_system_budget(ssh, budget="auto"), 10000)
+        self.assertEqual(resolve_system_budget(ssh, budget=3000, scale_budget=True), 10000)
+        self.assertEqual(resolve_system_budget(tcp, budget=500, scale_budget=False), 500)
+
+        # Kiểm tra compaction bảo toàn 100% transition & pair coverage và tốn 0 env.step()
+        login_path = self.root / "models" / "login.json"
+        login_data = load_model(login_path)
+        env = Environment(str(login_path), budget=250)
+        from src.algos import run_random_walk
+
+        raw_suite = run_random_walk(env, budget=250, seed=1)
+        steps_before = env.total_steps
+        compacted = compact_suite_offline(login_data, env, raw_suite, max_steps_per_ep=20)
+        self.assertEqual(env.total_steps, steps_before)
+        self.assertLessEqual(len(compacted), len(raw_suite))
+
+        def _covered_sets(suite_items: list[list[str]]) -> tuple[set, set]:
+            t_map = {(t["from"], t["event"]): t["to"] for t in login_data["transitions"]}
+            cov_t: set = set()
+            cov_p: set = set()
+            for tc in suite_items:
+                cur = login_data["initial"]
+                prev_e = None
+                for ev in tc[:20]:
+                    nxt = t_map.get((cur, ev))
+                    if nxt is None:
+                        break
+                    e = (cur, ev, nxt)
+                    cov_t.add(e)
+                    if prev_e is not None:
+                        cov_p.add((prev_e, e))
+                    prev_e = e
+                    cur = nxt
+            return cov_t, cov_p
+
+        self.assertEqual(_covered_sets(compacted), _covered_sets(raw_suite))
+
+        # Chạy v2 runner trên login_mini (deep_ms & ms_change_output rỗng) + login (đủ chỉ số)
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp = Path(tmp_dir)
+            conv_csv = tmp / "convergence.csv"
+            sum_csv = tmp / "summary.csv"
+            stats_csv = tmp / "stats_summary.csv"
+            mw_csv = tmp / "mannwhitney_results.csv"
+            plots_dir = tmp / "plots"
+
+            summary_rows, _ = run_experiments(
+                systems=expand_systems("login_mini,login"),
+                algos=["ga", "ga_tuned", "q_ga", "q_ga_nocross"],
+                seeds=[1, 2],
+                budget=150,
+                convergence_csv=conv_csv,
+                summary_csv=sum_csv,
+                verbose=False,
+            )
+            self.assertEqual(len(summary_rows), 16)
+            mini_rows = [r for r in summary_rows if r["system"] == "login_mini"]
+            self.assertTrue(all(r["deep_ms"] == "" and r["ms_change_output"] == "" for r in mini_rows))
+
+            analysis = analyze_all(
+                convergence_csv=conv_csv,
+                summary_csv=sum_csv,
+                stats_csv=stats_csv,
+                mannwhitney_csv=mw_csv,
+                plots_dir=plots_dir,
+                verbose=False,
+            )
+            self.assertIn("correlations", analysis)
+            self.assertGreater(len(analysis["correlations"]), 0)
+            self.assertTrue(all("holm_m" in r for r in analysis["mannwhitney_rows"]))
+
+        # Kiểm tra tương thích ngược trên kết quả v1 (giữ đúng Holm-Bonferroni m = 140)
+        v1_sum = self.root / "results" / "summary.csv"
+        v1_conv = self.root / "results" / "convergence.csv"
+        if v1_sum.is_file() and v1_conv.is_file():
+            with v1_sum.open("r", encoding="utf-8", newline="") as f:
+                s_rows = list(csv.DictReader(f))
+            with v1_conv.open("r", encoding="utf-8", newline="") as f:
+                c_rows = list(csv.DictReader(f))
+            mw_v1 = compute_mannwhitney_table(s_rows, alpha=0.05, conv_rows=c_rows)
+            paper_mw = [r for r in mw_v1 if r["metric"] in PAPER_TABLE_METRICS]
+            self.assertEqual(len(paper_mw), 140)
+            self.assertTrue(all(r["holm_m"] == 140 for r in paper_mw))
 
 
 if __name__ == "__main__":
