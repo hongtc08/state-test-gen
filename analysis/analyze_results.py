@@ -31,28 +31,37 @@ if str(ROOT_DIR) not in sys.path:
 ALGO_ORDER: tuple[str, ...] = (
     "random_walk",
     "ga",
+    "ga_tuned",
     "qlearn",
     "q_ga_seed",
     "q_ga_mut",
+    "q_ga_nocross",
     "q_ga",
+    "q_ga_adap",
 )
 
 ALGO_LABELS: dict[str, str] = {
     "random_walk": "Random Walk",
     "ga": "Pure GA",
+    "ga_tuned": "Pure GA (tuned)",
     "qlearn": "Q-Learning",
     "q_ga_seed": "Q-GA-Seed",
     "q_ga_mut": "Q-GA-Mut",
+    "q_ga_nocross": "Q-GA (no cross)",
     "q_ga": "Q-GA",
+    "q_ga_adap": "Q-GA-Adap",
 }
 
 ALGO_COLORS: dict[str, tuple[int, int, int]] = {
     "random_walk": (120, 120, 120),
     "ga": (31, 119, 180),
+    "ga_tuned": (23, 190, 207),
     "qlearn": (255, 127, 14),
     "q_ga_seed": (44, 160, 44),
     "q_ga_mut": (148, 103, 189),
+    "q_ga_nocross": (140, 86, 75),
     "q_ga": (214, 39, 40),
+    "q_ga_adap": (227, 119, 194),
 }
 
 SUMMARY_METRICS: tuple[str, ...] = (
@@ -62,7 +71,12 @@ SUMMARY_METRICS: tuple[str, ...] = (
     "norm_auc_tc",
     "steps_to_max_cov",
     "suite_size",
+    "compacted_suite_size",
     "mutation_score",
+    "ms_structural",
+    "ms_change_output",
+    "deep_ms",
+    "compacted_ms",
     "runtime_sec",
 )
 
@@ -71,7 +85,11 @@ STAT_TEST_METRICS: tuple[str, ...] = (
     "final_pair_cov",
     "norm_auc_tc",
     "mutation_score",
+    "ms_change_output",
+    "deep_ms",
     "suite_size",
+    "compacted_suite_size",
+    "compacted_ms",
     "steps_to_max_cov",
 )
 
@@ -81,20 +99,32 @@ PAPER_TABLE_METRICS: frozenset[str] = frozenset(
         "final_pair_cov",
         "norm_auc_tc",
         "mutation_score",
+        "deep_ms",
         "suite_size",
+        "compacted_suite_size",
+        "compacted_ms",
     }
 )
 
-LOWER_IS_BETTER_METRICS: frozenset[str] = frozenset({"steps_to_max_cov", "suite_size"})
+LOWER_IS_BETTER_METRICS: frozenset[str] = frozenset(
+    {"steps_to_max_cov", "suite_size", "compacted_suite_size"}
+)
 
 STAT_COMPARISON_PAIRS: tuple[tuple[str, str], ...] = (
     ("q_ga", "random_walk"),
     ("q_ga", "ga"),
+    ("q_ga", "ga_tuned"),
     ("q_ga", "qlearn"),
     ("q_ga", "q_ga_seed"),
     ("q_ga", "q_ga_mut"),
+    ("q_ga", "q_ga_nocross"),
     ("q_ga_seed", "ga"),
     ("q_ga_mut", "ga"),
+    ("q_ga_adap", "q_ga"),
+    ("q_ga_adap", "random_walk"),
+    ("q_ga_adap", "ga"),
+    ("q_ga_adap", "ga_tuned"),
+    ("q_ga_adap", "qlearn"),
 )
 
 # Font bitmap 5x7 tối giản cho fallback PNG chuẩn 300 DPI (chữ cái, số và ký hiệu phổ biến)
@@ -314,6 +344,139 @@ def _attach_norm_auc_tc(
     return enriched
 
 
+def _extract_metric_floats(rows: list[dict[str, str]], metric: str) -> list[float] | None:
+    """Trích xuất danh sách float cho `metric`; trả về `None` nếu thiếu cột hoặc có giá trị rỗng/NaN."""
+    if not rows:
+        return None
+    vals: list[float] = []
+    for r in rows:
+        if metric not in r:
+            return None
+        raw = r[metric]
+        if raw is None:
+            return None
+        text = str(raw).strip()
+        if not text:
+            return None
+        try:
+            v = float(text)
+        except ValueError:
+            return None
+        if math.isnan(v) or not math.isfinite(v):
+            return None
+        vals.append(v)
+    return vals
+
+
+def _average_ranks(values: list[float]) -> list[float]:
+    n = len(values)
+    indexed = sorted(range(n), key=lambda i: values[i])
+    ranks = [0.0] * n
+    i = 0
+    while i < n:
+        j = i + 1
+        while j < n and values[indexed[j]] == values[indexed[i]]:
+            j += 1
+        avg_r = (i + 1 + j) / 2.0
+        for k in range(i, j):
+            ranks[indexed[k]] = avg_r
+        i = j
+    return ranks
+
+
+def _pearson_r(xs: list[float], ys: list[float]) -> float | None:
+    n = len(xs)
+    if n < 2 or n != len(ys):
+        return None
+    mx = sum(xs) / n
+    my = sum(ys) / n
+    num = sum((x - mx) * (y - my) for x, y in zip(xs, ys))
+    dx = math.sqrt(sum((x - mx) ** 2 for x in xs))
+    dy = math.sqrt(sum((y - my) ** 2 for y in ys))
+    if dx == 0.0 or dy == 0.0:
+        return None
+    return num / (dx * dy)
+
+
+def _spearman_rho(xs: list[float], ys: list[float]) -> float | None:
+    if len(xs) < 2 or len(xs) != len(ys):
+        return None
+    return _pearson_r(_average_ranks(xs), _average_ranks(ys))
+
+
+def compute_ms_tc_correlations(
+    stats_rows: list[dict[str, Any]],
+    summary_rows: list[dict[str, str]],
+) -> list[dict[str, Any]]:
+    """Tính tương quan Pearson r và Spearman rho giữa `final_trans_cov` và các chỉ số MS."""
+    ms_metrics = (
+        "mutation_score",
+        "ms_structural",
+        "ms_change_output",
+        "deep_ms",
+        "compacted_ms",
+    )
+    results: list[dict[str, Any]] = []
+
+    for ms_metric in ms_metrics:
+        # 1. Across (system, algo) group means
+        mean_tc_col = "final_trans_cov_mean"
+        mean_ms_col = f"{ms_metric}_mean"
+        g_tc: list[float] = []
+        g_ms: list[float] = []
+        for r in stats_rows:
+            v_tc = r.get(mean_tc_col)
+            v_ms = r.get(mean_ms_col)
+            if v_tc in (None, "") or v_ms in (None, ""):
+                continue
+            g_tc.append(float(v_tc))
+            g_ms.append(float(v_ms))
+        if len(g_tc) >= 2:
+            p_r = _pearson_r(g_tc, g_ms)
+            s_rho = _spearman_rho(g_tc, g_ms)
+            results.append(
+                {
+                    "scope": "group_means",
+                    "metric": ms_metric,
+                    "n": len(g_tc),
+                    "pearson_r": round(p_r, 4) if p_r is not None else None,
+                    "spearman_rho": round(s_rho, 4) if s_rho is not None else None,
+                }
+            )
+
+        # 2. Across individual runs
+        r_tc: list[float] = []
+        r_ms: list[float] = []
+        for r in summary_rows:
+            raw_tc = str(r.get("final_trans_cov", "")).strip()
+            raw_ms = str(r.get(ms_metric, "")).strip()
+            if not raw_tc or not raw_ms:
+                continue
+            try:
+                v_tc_f = float(raw_tc)
+                v_ms_f = float(raw_ms)
+            except ValueError:
+                continue
+            if not (math.isfinite(v_tc_f) and math.isfinite(v_ms_f)):
+                continue
+            r_tc.append(v_tc_f)
+            r_ms.append(v_ms_f)
+        if len(r_tc) >= 2:
+            p_r = _pearson_r(r_tc, r_ms)
+            s_rho = _spearman_rho(r_tc, r_ms)
+            results.append(
+                {
+                    "scope": "per_run",
+                    "metric": ms_metric,
+                    "n": len(r_tc),
+                    "pearson_r": round(p_r, 4) if p_r is not None else None,
+                    "spearman_rho": round(s_rho, 4) if s_rho is not None else None,
+                }
+            )
+
+    return results
+
+
 def compute_summary_stats(
     summary_rows: list[dict[str, str]],
     conv_rows: list[dict[str, str]] | None = None,
@@ -340,9 +503,9 @@ def compute_summary_stats(
                 "n_seeds": len(rows),
             }
             for metric in SUMMARY_METRICS:
-                if not all(metric in r for r in rows):
+                vals = _extract_metric_floats(rows, metric)
+                if vals is None:
                     continue
-                vals = [float(r[metric]) for r in rows]
                 mean_v, std_v = _mean_std(vals)
                 rec[f"{metric}_mean"] = round(mean_v, 4 if metric == "runtime_sec" else 2)
                 rec[f"{metric}_std"] = round(std_v, 4 if metric == "runtime_sec" else 2)
@@ -375,10 +538,10 @@ def compute_mannwhitney_table(
                 continue
 
             for metric in STAT_TEST_METRICS:
-                if not (all(metric in r for r in rows_a) and all(metric in r for r in rows_b)):
+                vals_a = _extract_metric_floats(rows_a, metric)
+                vals_b = _extract_metric_floats(rows_b, metric)
+                if vals_a is None or vals_b is None:
                     continue
-                vals_a = [float(r[metric]) for r in rows_a]
-                vals_b = [float(r[metric]) for r in rows_b]
                 mean_a, std_a = _mean_std(vals_a)
                 mean_b, std_b = _mean_std(vals_b)
                 u_stat, p_val = mannwhitney_u_test(vals_a, vals_b)
@@ -401,18 +564,21 @@ def compute_mannwhitney_table(
                     }
                 )
 
-    # Hiệu chỉnh Holm–Bonferroni toàn cục trên 5 chỉ số báo cáo chính (m = 140),
-    # và tách riêng chỉ số kế thừa `steps_to_max_cov` để không làm nhiễu ngưỡng toàn cục.
+    # Hiệu chỉnh Holm–Bonferroni toàn cục trên nhóm chỉ số báo cáo chính
+    # (trên dữ liệu v1 giữ nguyên đúng m = 140), và tách riêng nhóm chỉ số phụ.
     paper_indices = [i for i, rec in enumerate(raw_records) if rec["metric"] in PAPER_TABLE_METRICS]
     legacy_indices = [i for i, rec in enumerate(raw_records) if rec["metric"] not in PAPER_TABLE_METRICS]
 
     p_holm_all = [1.0] * len(raw_records)
+    holm_m_all = [0] * len(raw_records)
     for idx_group in (paper_indices, legacy_indices):
         if not idx_group:
             continue
         adj_vals = _holm_bonferroni([raw_records[i]["p_raw"] for i in idx_group])
+        group_m = len(idx_group)
         for i, adj_p in zip(idx_group, adj_vals):
             p_holm_all[i] = adj_p
+            holm_m_all[i] = group_m
 
     results: list[dict[str, Any]] = []
     for i, rec in enumerate(raw_records):
@@ -464,6 +630,7 @@ def compute_mannwhitney_table(
                 "u_stat": round(rec["u_stat"], 2),
                 "p_value": round(p_raw, 6),
                 "p_holm": round(p_holm, 6),
+                "holm_m": holm_m_all[i],
                 "a12": round(a12, 4),
                 "significant": str(sig),
                 "winner": winner,
@@ -477,9 +644,15 @@ def _write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
     if not rows:
         path.write_text("", encoding="utf-8")
         return
-    headers = list(rows[0].keys())
+    headers: list[str] = []
+    seen: set[str] = set()
+    for row in rows:
+        for k in row.keys():
+            if k not in seen:
+                seen.add(k)
+                headers.append(k)
     with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=headers)
+        writer = csv.DictWriter(handle, fieldnames=headers, restval="")
         writer.writeheader()
         writer.writerows(rows)
 
@@ -1177,12 +1350,13 @@ def analyze_all(
     alpha: float = 0.05,
     verbose: bool = True,
 ) -> dict[str, Any]:
-    """Đọc CSV kết quả, xuất bảng thống kê, Mann-Whitney U và 2 biểu đồ IEEE."""
+    """Đọc CSV kết quả, xuất bảng thống kê, Mann-Whitney U, tương quan MS-TC và 2 biểu đồ IEEE."""
     conv_rows = _read_csv_dicts(convergence_csv)
     summary_rows = _read_csv_dicts(summary_csv)
 
     stats_rows = compute_summary_stats(summary_rows, conv_rows=conv_rows)
     mw_rows = compute_mannwhitney_table(summary_rows, alpha=alpha, conv_rows=conv_rows)
+    correlations = compute_ms_tc_correlations(stats_rows, summary_rows)
 
     _write_csv(stats_csv, stats_rows)
     _write_csv(mannwhitney_csv, mw_rows)
@@ -1193,11 +1367,18 @@ def analyze_all(
         print("Tong hop mean +/- std:")
         for r in stats_rows:
             print(
-                f"  {r['system']:<26} | {r['algo']:<11} | n={r['n_seeds']:<2} "
+                f"  {r['system']:<26} | {r['algo']:<12} | n={r['n_seeds']:<2} "
                 f"| trans={r['final_trans_cov_mean']:6.2f}+/-{r['final_trans_cov_std']:5.2f}% "
                 f"| pair={r['final_pair_cov_mean']:6.2f}+/-{r['final_pair_cov_std']:5.2f}% "
                 f"| mut={r['mutation_score_mean']:6.2f}+/-{r['mutation_score_std']:5.2f}%"
             )
+        if correlations:
+            print("Tuong quan MS vs Transition Coverage (TC):")
+            for c in correlations:
+                print(
+                    f"  [{c['scope']:<11}] {c['metric']:<17} (n={c['n']:<4}): "
+                    f"Pearson r={c['pearson_r']}, Spearman rho={c['spearman_rho']}"
+                )
         print(f"Da xuat bang thong ke: {stats_csv}")
         print(f"Da xuat kiem dinh Mann-Whitney U ({len(mw_rows)} dong): {mannwhitney_csv}")
         for key, p in plot_paths.items():
@@ -1206,6 +1387,7 @@ def analyze_all(
     return {
         "stats_rows": stats_rows,
         "mannwhitney_rows": mw_rows,
+        "correlations": correlations,
         "plot_paths": plot_paths,
     }
 
