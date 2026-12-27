@@ -661,3 +661,23 @@ def run_q_ga_adap(
         adaptive_handover=True,
         **kwargs,
     )
+
+
+def run_q_ga_nocross(
+    env: Environment,
+    budget: int | None = None,
+    seed: int = 1,
+    **kwargs: Any,
+) -> list[list[str]]:
+    """Q-GA-NoCross (v2): biến thể ablation tắt hẳn single-point crossover (`crossover_rate = 0.0`)
+    để tách bạch đóng góp thực sự của crossover so với riêng Q-Guided Frontier Mutation.
+    """
+    kwargs.pop("crossover_rate", None)
+
+    return run_q_ga(
+        env,
+        budget=budget,
+        seed=seed,
+        crossover_rate=0.0,
+        **kwargs,
+    )
