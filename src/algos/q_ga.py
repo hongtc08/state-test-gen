@@ -79,6 +79,13 @@ def _try_external_qlearn(
     gamma: float,
     epsilon: float,
     q_init: float = 2.0,
+    *,
+    adaptive_handover: bool = False,
+    min_seed_budget: int | None = None,
+    window_size: int = 200,
+    min_discovery_rate: float = 0.085,
+    patience_episodes: int = 2,
+    reset_threshold: float = 0.02,
 ) -> tuple[bool, dict[Any, Any], list[tuple[float, int, list[str]]]]:
     """Kiểm tra và gọi `run_qlearn()` từ `src/algos/qlearn.py` (N2) nếu đã được cài đặt tương thích.
 
@@ -124,13 +131,26 @@ def _try_external_qlearn(
         return False, {}, []
 
     call_kwargs: dict[str, Any] = {"budget": seed_budget}
-    optional_map = {
+    optional_map: dict[str, Any] = {
         "seed": seed,
         "alpha": alpha,
         "gamma": gamma,
         "epsilon": epsilon,
         "q_init": q_init,
     }
+    if adaptive_handover:
+        if "adaptive_handover" not in params and not accepts_var_kw:
+            return False, {}, []
+        optional_map.update(
+            {
+                "adaptive_handover": True,
+                "min_budget": min_seed_budget,
+                "window_size": window_size,
+                "min_discovery_rate": min_discovery_rate,
+                "patience_episodes": patience_episodes,
+                "reset_threshold": reset_threshold,
+            }
+        )
     for key, val in optional_map.items():
         if key in params or accepts_var_kw:
             call_kwargs[key] = val
@@ -381,6 +401,14 @@ def run_q_ga(
     gamma: float = 0.9,
     epsilon: float = 0.2,
     q_init: float = 2.0,
+    *,
+    adaptive_handover: bool = False,
+    min_phase1_ratio: float = 0.20,
+    max_phase1_ratio: float = 0.80,
+    window_size: int = 200,
+    min_discovery_rate: float = 0.085,
+    patience_episodes: int = 2,
+    reset_threshold: float = 0.02,
 ) -> list[list[str]]:
     """Chạy thuật toán lai ghép `Q-GA` (Q-Learning Guided Genetic Algorithm) trên môi trường FSM.
 
@@ -422,11 +450,30 @@ def run_q_ga(
     if budget is not None and budget <= 0:
         return env.get_test_suite()
 
-    if use_q_seeding and not (0.0 < seeding_ratio < 1.0):
-        raise ValueError(
-            f"Tham số seeding_ratio phải nằm trong khoảng mở (0, 1) khi use_q_seeding=True, "
-            f"nhận được: {seeding_ratio}."
-        )
+    if use_q_seeding:
+        if adaptive_handover:
+            if not (0.0 < min_phase1_ratio <= max_phase1_ratio < 1.0):
+                raise ValueError(
+                    "Khi adaptive_handover=True, cần thỏa 0 < min_phase1_ratio <= "
+                    f"max_phase1_ratio < 1, nhận được: ({min_phase1_ratio}, {max_phase1_ratio})."
+                )
+            if window_size < 1:
+                raise ValueError(f"window_size phải >= 1, nhận được: {window_size}.")
+            if not math.isfinite(min_discovery_rate) or min_discovery_rate < 0.0:
+                raise ValueError(
+                    f"min_discovery_rate phải >= 0, nhận được: {min_discovery_rate}."
+                )
+            if patience_episodes < 1:
+                raise ValueError(f"patience_episodes phải >= 1, nhận được: {patience_episodes}.")
+            if not (0.0 <= reset_threshold <= 1.0):
+                raise ValueError(
+                    f"reset_threshold phải thuộc [0, 1], nhận được: {reset_threshold}."
+                )
+        elif not (0.0 < seeding_ratio < 1.0):
+            raise ValueError(
+                f"Tham số seeding_ratio phải nằm trong khoảng mở (0, 1) khi use_q_seeding=True, "
+                f"nhận được: {seeding_ratio}."
+            )
 
     target_budget = env.budget if budget is None else min(env.budget, env.total_steps + budget)
     available_steps = target_budget - env.total_steps
@@ -440,10 +487,21 @@ def run_q_ga(
     # Pha 1: Q-Seeding (chỉ chạy khi use_q_seeding=True)
     # -------------------------------------------------------------------------
     if use_q_seeding:
-        seed_budget = min(
-            available_steps,
-            max(1, int(seeding_ratio * available_steps)),
-        )
+        if adaptive_handover:
+            min_seed_budget = min(
+                available_steps,
+                max(1, int(min_phase1_ratio * available_steps)),
+            )
+            seed_budget = min(
+                available_steps,
+                max(min_seed_budget, int(max_phase1_ratio * available_steps)),
+            )
+        else:
+            min_seed_budget = None
+            seed_budget = min(
+                available_steps,
+                max(1, int(seeding_ratio * available_steps)),
+            )
         phase1_target = min(target_budget, env.total_steps + seed_budget)
 
         # Lưu snapshot số lượng test case đã có trước khi chạy Pha 1 để chỉ trích xuất
@@ -459,6 +517,12 @@ def run_q_ga(
             gamma=gamma,
             epsilon=epsilon,
             q_init=q_init,
+            adaptive_handover=adaptive_handover,
+            min_seed_budget=min_seed_budget,
+            window_size=window_size,
+            min_discovery_rate=min_discovery_rate,
+            patience_episodes=patience_episodes,
+            reset_threshold=reset_threshold,
         )
 
         if used_external:
@@ -562,5 +626,38 @@ def run_q_ga_mut(
         seed=seed,
         use_q_seeding=False,
         use_q_mutation=True,
+        **kwargs,
+    )
+
+
+def run_q_ga_adap(
+    env: Environment,
+    budget: int | None = None,
+    seed: int = 1,
+    **kwargs: Any,
+) -> list[list[str]]:
+    """Q-GA-Adap (v2): biến thể Q-GA chuyển pha thích nghi từ Pha 1 sang Pha 2.
+
+    Theo dõi tốc độ phần thưởng khám phá dương trên cửa sổ trượt (`window_size = 200` bước)
+    kết hợp tỷ lệ reset về `s0` quan sát trực tuyến:
+    - Trên đồ thị sâu nhiều bẫy self-loop/sink (như `GnuTLS`, `OpenSSH`, `BitVise2`), khi tốc độ
+      khám phá mức bước trong cửa sổ trượt tụt dưới `min_discovery_rate = 0.085` trong
+      `patience_episodes = 2` episode liên tiếp (sau mốc sàn `min_phase1_ratio = 0.20`), thuật toán
+      bàn giao sớm sang Pha 2 để dồn ngân sách cho `Q-Guided Frontier Mutation`.
+    - Trên đồ thị nông hoặc nhiều cạnh reset về `s0` (như `ActiveMQ`, `TCP`, `TCP_Linux_Server`),
+      khi Q-Learning vẫn liên tục mở cạnh/cặp chuyển tiếp mới, Pha 1 được giữ tới trần
+      `max_phase1_ratio = 0.80` trước khi tinh chỉnh biên bằng GA ở Pha 2.
+    """
+    kwargs.pop("use_q_seeding", None)
+    kwargs.pop("use_q_mutation", None)
+    kwargs.pop("adaptive_handover", None)
+
+    return run_q_ga(
+        env,
+        budget=budget,
+        seed=seed,
+        use_q_seeding=True,
+        use_q_mutation=True,
+        adaptive_handover=True,
         **kwargs,
     )

@@ -11,6 +11,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
+from src.algos import run_q_ga_adap
 from src.algos.ga import run_ga
 from src.algos.q_ga import _try_external_qlearn, run_q_ga, run_q_ga_mut, run_q_ga_seed
 from src.algos.qlearn import run_qlearn, run_qlearn_suite
@@ -24,6 +25,11 @@ OFFICIAL_BENCHMARKS = [
     "GnuTLS_3.3.8_client_full.json",
     "ActiveMQ__two_client_will_retain.json",
     "Dropbear-v2020.81.json",
+]
+LARGE_V2_BENCHMARKS = [
+    "OpenSSH-8.8p1.json",
+    "TCP_Linux_Server.json",
+    "BitVise2.json",
 ]
 
 
@@ -227,6 +233,91 @@ class TestQLearningAndIntegration(unittest.TestCase):
                 run_ga(env_err, budget=50, q_init=bad_q_init)
             with self.assertRaises(ValueError):
                 run_q_ga(env_err, budget=50, q_init=bad_q_init)
+
+    def test_q_ga_adap_budget_compliance_and_all_v2_benchmarks(self) -> None:
+        """Kiểm chứng run_q_ga_adap tuân thủ tuyệt đối trần budget trên cả 7 benchmark v2 và biên nhỏ."""
+        for small_b in (0, 1, 5, 19):
+            env_small = Environment(LOGIN_MODEL_PATH, budget=max(1, small_b))
+            suite_small = run_q_ga_adap(env_small, budget=small_b, seed=3)
+            self.assertEqual(env_small.total_steps, small_b)
+            if small_b == 0:
+                self.assertEqual(suite_small, [])
+
+        for model_name in OFFICIAL_BENCHMARKS + LARGE_V2_BENCHMARKS:
+            model_path = str(ROOT_DIR / "models" / model_name)
+            model_data = load_model(model_path)
+            sut = SUT(model_data)
+            env = Environment(model_path, budget=300, log_interval=50)
+            suite = run_q_ga_adap(env, budget=300, seed=1)
+            self.assertLessEqual(env.total_steps, 300)
+            self.assertEqual(env.total_steps, 300)
+            self.assertGreater(len(suite), 0)
+            for tc in suite:
+                self.assertNotIn(INVALID_MARKER, sut.execute(tc))
+
+    def test_q_ga_adap_reproducibility_and_backward_compatibility(self) -> None:
+        """Xác minh run_q_ga_adap tái lập 100% theo seed và run_q_ga mặc định giữ nguyên hành vi v1."""
+        gnutls_path = str(ROOT_DIR / "models" / "GnuTLS_3.3.8_client_full.json")
+        env1 = Environment(gnutls_path, budget=1200)
+        s1 = run_q_ga_adap(env1, budget=1200, seed=42)
+        env2 = Environment(gnutls_path, budget=1200)
+        s2 = run_q_ga_adap(env2, budget=1200, seed=42)
+        self.assertEqual(s1, s2)
+        self.assertEqual(env1.coverage(), env2.coverage())
+        self.assertEqual(env1.total_steps, env2.total_steps)
+
+        # Kiểm chứng mặc định adaptive_handover=False không đổi hành vi run_q_ga
+        env_def = Environment(gnutls_path, budget=600)
+        s_def = run_q_ga(env_def, budget=600, seed=11)
+        env_exp = Environment(gnutls_path, budget=600)
+        s_exp = run_q_ga(env_exp, budget=600, seed=11, adaptive_handover=False)
+        self.assertEqual(s_def, s_exp)
+        self.assertEqual(env_def.coverage(), env_exp.coverage())
+
+    def test_q_ga_adap_topology_sensitivity_and_param_validation(self) -> None:
+        """Xác minh Pha 1 thích nghi dừng sớm trên GnuTLS và giữ lâu trên ActiveMQ; bắt lỗi tham số sai."""
+        gnutls_path = str(ROOT_DIR / "models" / "GnuTLS_3.3.8_client_full.json")
+        activemq_path = str(ROOT_DIR / "models" / "ActiveMQ__two_client_will_retain.json")
+
+        env_g = Environment(gnutls_path, budget=3000)
+        run_qlearn(
+            env_g,
+            budget=2400,
+            seed=1,
+            adaptive_handover=True,
+            min_budget=600,
+            window_size=200,
+            min_discovery_rate=0.085,
+            patience_episodes=2,
+            reset_threshold=0.02,
+        )
+        env_a = Environment(activemq_path, budget=3000)
+        run_qlearn(
+            env_a,
+            budget=2400,
+            seed=1,
+            adaptive_handover=True,
+            min_budget=600,
+            window_size=200,
+            min_discovery_rate=0.085,
+            patience_episodes=2,
+            reset_threshold=0.02,
+        )
+        self.assertLess(env_g.total_steps, 1500)
+        self.assertGreaterEqual(env_a.total_steps, 2100)
+
+        env_err = Environment(LOGIN_MODEL_PATH, budget=200)
+        for bad_kw in (
+            {"min_phase1_ratio": 0.0},
+            {"min_phase1_ratio": 0.9, "max_phase1_ratio": 0.5},
+            {"max_phase1_ratio": 1.0},
+            {"window_size": 0},
+            {"min_discovery_rate": -0.1},
+            {"patience_episodes": 0},
+            {"reset_threshold": 1.2},
+        ):
+            with self.assertRaises(ValueError):
+                run_q_ga_adap(env_err, budget=100, **bad_kw)
 
 
 if __name__ == "__main__":
