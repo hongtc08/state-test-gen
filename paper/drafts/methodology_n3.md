@@ -156,32 +156,58 @@ and computes F(x) = R_ep + 0.2|U| + 0.5*D.
 
 ---
 
-## E. Ablation Study Design (RQ3) and Final Hyperparameters
+## E. Ablation Study Design (RQ3), Pure GA Validation, and Final Hyperparameters
 
-To isolate the individual contribution and synergy of Q-Seeding (Phase 1) and Q-Guided Frontier Mutation with online Q-updates (Phase 2), we evaluate six algorithm configurations under the same fixed budget $B = 3{,}000$:
+To isolate the individual contribution and synergy of Q-Seeding (Phase 1), Q-Guided Frontier Mutation with online Q-updates (Phase 2), and Single-Point Crossover (Phase 2), we evaluate eight distinct algorithm configurations under the same fixed interaction budget $B$ ($B = 3{,}000$ for the four original benchmarks and $B = 10{,}000$ for the three large v2 benchmarks, with $K = 20$):
 
-| Configuration | Budget Allocation ($B = 3{,}000$) | Phase 1: Q-Seeding | Phase 2: Q-Guided Frontier Mutation | Online Q-Update (Phase 2) | Role in RQ1--RQ3 |
-|---|---|---|---|---|---|
-| **Random Walk** | 100% Random Walk (3,000 steps) | No | No | No | Random baseline (RQ1, RQ2) |
-| **Pure GA** | 100% Pure GA (3,000 steps) | No | No | No | Evolutionary baseline (RQ1--RQ3) |
-| **Q-Learning** | 100% Q-Learning (3,000 steps) | N/A | N/A | N/A (100% RL) | RL baseline (RQ1--RQ3) |
-| **Q-GA-Seed** | 50% Phase 1 (1,500) + 50% Phase 2 (1,500) | **Yes** | No (`q_table=None`) | No | Ablation 1: isolates Q-Seeding (RQ3) |
-| **Q-GA-Mut** | 0% Phase 1 + 100% Phase 2 (3,000) | No | **Yes** (from empty $Q$) | **Yes** | Ablation 2: isolates Q-Guided Frontier Mutation (RQ3) |
-| **Q-GA** | 50% Phase 1 (1,500) + 50% Phase 2 (1,500) | **Yes** | **Yes** (from Phase 1 $Q$) | **Yes** | Full proposed hybrid method (RQ1--RQ3) |
+| Configuration | Budget Allocation | Phase 1: Q-Seeding | Phase 2: Crossover ($p_c$) | Phase 2: Q-Guided Frontier Mutation | Online Q-Update (Phase 2) | Role in RQ1--RQ3 |
+|---|---|---|---|---|---|---|
+| **Random Walk** | 100% Random Walk | No | N/A | No | No | Random baseline (RQ1, RQ2) |
+| **Pure GA** | 100% Pure GA ($p_m = 1.0$) | No | Yes ($0.8$) | No | No | Evolutionary baseline (RQ1--RQ3) |
+| **Q-Learning** | 100% Q-Learning | N/A | N/A | N/A (100% RL) | N/A | RL baseline (RQ1--RQ3) |
+| **Q-GA-Seed** | 50% Phase 1 + 50% Phase 2 | **Yes** | Yes ($0.8$) | No (`q_table=None`) | No | Ablation 1: isolates Q-Seeding (RQ3) |
+| **Q-GA-Mut** | 0% Phase 1 + 100% Phase 2 | No | Yes ($0.8$) | **Yes** (from empty $Q$) | **Yes** | Ablation 2: isolates Q-Guided Frontier Mutation (RQ3) |
+| **Q-GA-NoCross** | 50% Phase 1 + 50% Phase 2 | **Yes** | **No ($0.0$)** | **Yes** (from Phase 1 $Q$) | **Yes** | Ablation 3: isolates Single-Point Crossover vs. Frontier Mutation (RQ3) |
+| **Q-GA** | 50% Phase 1 + 50% Phase 2 | **Yes** | Yes ($0.8$) | **Yes** (from Phase 1 $Q$) | **Yes** | Full fixed-ratio hybrid method (RQ1--RQ3) |
+| **Q-GA-Adap** | Adaptive Phase 1 ($\rho \in [0.2, 0.8]$) + Phase 2 | **Yes** (adaptive) | Yes ($0.8$) | **Yes** (from Phase 1 $Q$) | **Yes** | Adaptive handover hybrid variant (v2) |
 
-Across the four official Automata Wiki protocol benchmarks (`TCP_Windows8_Client`, `GnuTLS_3.3.8_client_full`, `ActiveMQ__two_client_will_retain`, `Dropbear-v2020.81`) over 30 independent random seeds (`101--130`, strictly disjoint from the `1--5` tuning seeds \cite{arcuri2011practical}), statistical significance is evaluated using the two-sided Mann--Whitney U test ($\alpha = 0.05$) with Vargha--Delaney $\hat{A}_{12}$ effect sizes.
+Across the seven Automata Wiki protocol benchmarks over 30 independent random seeds (`101--130`, strictly disjoint from the `1--5` tuning seeds \cite{arcuri2011practical}), statistical significance is evaluated using the two-sided Mann--Whitney U test ($\alpha = 0.05$) with global Holm--Bonferroni correction and Vargha--Delaney $\hat{A}_{12}$ effect sizes.
+
+### Independent Mutation-Rate Validation for Pure GA (`ga_tuned`)
+To address potential hyperparameter-fairness concerns that locking $p_m = 1.0$ could handicap the standalone `Pure GA` baseline, we conducted an independent grid search over $p_m \in \{0.1, 0.2, 0.3, 0.5, 0.8, 1.0\}$ strictly on the disjoint tuning seeds `1--5` across all seven v2 benchmarks ($210$ runs, recorded in `results/tuning_n3_ga_pm.csv`):
+
+| $p_m$ | Mean TC (7 models) | Mean TPC (7 models) | Pooled TC (`mean ± std`) | Pooled TPC (`mean ± std`) | Avg. Suite $\to$ Compacted |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| 0.1 | 29.90% | 12.52% | 29.90% ± 22.79% | 12.52% ± 8.57% | 85.7 $\to$ 63.6 |
+| 0.2 | 33.57% | 14.57% | 33.57% ± 24.43% | 14.57% ± 9.61% | 106.6 $\to$ 78.7 |
+| 0.3 | 34.83% | 16.23% | 34.83% ± 25.92% | 16.23% ± 11.35% | 118.7 $\to$ 86.5 |
+| 0.5 | 38.16% | 18.52% | 38.16% ± 26.38% | 18.52% ± 12.93% | 143.8 $\to$ 105.8 |
+| 0.8 | 40.98% | 21.00% | 40.98% ± 27.77% | 21.00% ± 15.00% | 168.8 $\to$ 126.3 |
+| **1.0** | **43.22%** | **22.59%** | **43.22% ± 28.03%** | **22.59% ± 15.90%** | **184.6 $\to$ 140.2** |
+
+Pure GA performance increases monotonically with $p_m$, reaching its optimum at $p_m = 1.0$ (ranking first on **7/7** benchmarks for TPC and **4/7** for TC). Because mutation is paired with suffix truncation and Online Dynamic Repair, higher $p_m$ prevents wasting steps replaying identical parent trajectories. Consequently, `ga_tuned` locks $p_m = 1.0$, confirming that the shared `Pure GA` configuration ($p_m = 1.0$) is already optimal for the evolutionary baseline and requires no redundant official runs.
+
+### Post-hoc Greedy Set-Cover Suite Compaction
+Because the environment collects every episode that yields at least one new discovery, the raw test suite $T$ approaches the upper bound $B / K$ (e.g., $\approx 150$ test cases at $B = 3{,}000$), accumulating earlier cases whose coverage is subsumed by later trajectories. To reduce suite size without consuming any additional SUT interaction budget, we apply an offline post-processing compaction procedure (`compact_test_suite`, **0 `env.step()` cost**):
+
+1. **Static Coverage Extraction:** Each candidate test case $\mathbf{a}_j \in T$ is statically simulated from $s_0$ on the transition map $\delta$ (stopping if an invalid event is encountered) to compute its covered transition set $U(\mathbf{a}_j)$ and, when `preserve_pairs=True`, its covered transition-pair set $P(\mathbf{a}_j)$. Let $\mathcal{U}_{\text{rem}} = \bigcup_j U(\mathbf{a}_j)$ and $\mathcal{P}_{\text{rem}} = \bigcup_j P(\mathbf{a}_j)$.
+2. **Greedy Selection with Deterministic Tie-Breaking:** While $\mathcal{U}_{\text{rem}} \neq \emptyset$ or $\mathcal{P}_{\text{rem}} \neq \emptyset$, select the unused test case $\mathbf{a}_j$ maximizing the uncovered coverage gain:
+   $$\operatorname{gain}(\mathbf{a}_j) = |U(\mathbf{a}_j) \cap \mathcal{U}_{\text{rem}}| + |P(\mathbf{a}_j) \cap \mathcal{P}_{\text{rem}}|$$
+   breaking ties first in favor of shorter sequence length ($-|\mathbf{a}_j|$) and then earlier index order ($-j$) to guarantee determinism. Add $\mathbf{a}_j$ to $T_{\text{comp}}$ and remove $U(\mathbf{a}_j)$ and $P(\mathbf{a}_j)$ from $\mathcal{U}_{\text{rem}}$ and $\mathcal{P}_{\text{rem}}$.
+
+This procedure guarantees $|T_{\text{comp}}| \le |T|$ while preserving **100%** of the achieved transition and transition-pair coverage at zero online interaction cost.
 
 ### Final Locked Hyperparameters
 
 | Symbol | Parameter Description | Locked Value | Configuration Basis |
 |---|---|---|---|
-| $B$ | Maximum interaction step budget | 3,000 steps | Fixed across all experiments |
+| $B$ | Maximum interaction step budget | 3,000 (small/med) / 10,000 (large) | Fixed per benchmark scale |
 | $K$ | Maximum test case / episode length | 20 steps | Fixed across all experiments |
-| $\rho$ | Phase 1 Q-Seeding budget ratio | 0.5 (50% / 50%) | Tuned on disjoint seeds `1--5` |
+| $\rho$ | Phase 1 Q-Seeding budget ratio | 0.5 (`Q-GA`) / $[0.2, 0.8]$ (`Q-GA-Adap`) | Tuned on disjoint seeds `1--5` |
 | $N$ | GA population size | 12 individuals | Tuned on disjoint seeds `1--5` |
 | $k_{\text{tour}}$ | Tournament selection size | 3 individuals | Standard GA setting |
-| $p_c$ | Single-point crossover rate | 0.8 | Standard GA setting |
-| $p_m$ | Individual-level mutation rate | 1.0 | Tuned on disjoint seeds `1--5` \cite{turlea2019testing} |
+| $p_c$ | Single-point crossover rate | 0.8 (`0.0` in `Q-GA-NoCross`) | Standard GA setting / Ablation 3 |
+| $p_m$ | Individual-level mutation rate | 1.0 (validated for `Pure GA` too) | Tuned on disjoint seeds `1--5` \cite{turlea2019testing} |
 | $N_e$ | Elitism size | 2 individuals | Standard GA setting |
 | $\alpha, \gamma, \epsilon, q_{\text{init}}$ | Q-Learning rate, discount, exploration, optimistic init | 0.5, 0.9, 0.2, 2.0 | Synchronized with Q-Learning \cite{sutton2018reinforcement} |
 | $\epsilon_{\text{rep}}$ | Exploration rate in Q-guided Dynamic Repair | 0.2 | Synchronized with Phase 1 $\epsilon$ |
