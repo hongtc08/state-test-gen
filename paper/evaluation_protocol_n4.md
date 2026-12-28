@@ -1,76 +1,101 @@
-# Giao thức Đánh giá Lỗi Đột biến và Kiểm định Thống kê (N4)
+# Giao thức Đánh giá Lỗi Đột biến và Kiểm định Thống kê (N4 — v2)
 
-> **Mục đích:** Bản nháp chuẩn bị cho Tiểu mục **Evaluation Protocol** (thuộc Mục *Experimental Setup*) và khung phân tích của bài báo, đồng bộ hoàn toàn với [src/sut.py](../src/sut.py), [src/mutation.py](../src/mutation.py), [src/run.py](../src/run.py) và [analysis/analyze_results.py](../analysis/analyze_results.py).
+> **Mục đích:** Bản chuẩn bị cho Tiểu mục **Evaluation Protocol** (thuộc *Section V. Experimental Setup*, v2) và khung phân tích của bài báo, đồng bộ hoàn toàn với [src/sut.py](../src/sut.py), [src/mutation.py](../src/mutation.py), [src/run.py](../src/run.py), [analysis/analyze_results.py](../analysis/analyze_results.py) và bộ dữ liệu đã khóa **Data Freeze v2** (`1,680` runs, `seeds 101–130`).
 
 ---
 
 ## Phần I: Bản Tiếng Việt
 
 ### 1. Hệ thống thử nghiệm (SUT) và Oracle đầu ra Mealy
-Để đánh giá khả năng phát hiện lỗi thực tế của các bộ kiểm thử sinh ra từ Environment, mỗi bộ kiểm thử $T = \{w_1, \dots, w_m\}$ được thực thi độc lập trên hệ thống thử nghiệm (SUT) của mô hình gốc $M$ và từng bản đột biến $M'$ (mutant).
-- **Oracle đầu ra Mealy:** Tại mỗi bước kích hoạt cặp $(s_t, a_t)$, nếu chuyển tiếp hợp lệ, SUT ghi nhận ký hiệu đầu ra quan sát được $\lambda(s_t, a_t)$ (hoặc trạng thái đích $\delta(s_t, a_t)$ đối với mô hình không gắn nhãn đầu ra tường minh) vào vết đầu ra (trace). Việc so sánh theo đầu ra ngoài thay vì phơi bày trực tiếp trạng thái nội bộ buộc bộ kiểm thử phải nối tiếp các chuỗi phân biệt phía sau mới phát hiện được lỗi chuyển sai đích có cùng đầu ra tức thời.
-- **Quy ước "INVALID":** Khi gặp một sự kiện $a_t \notin A(s_t)$ không hợp lệ tại trạng thái hiện tại trên mutant (ví dụ do cạnh bị xóa hoặc đổi sự kiện kích hoạt), SUT giữ nguyên trạng thái $s_t$ và ghi nhận mã đặc biệt "INVALID" vào vị trí tương ứng trong trace thay vì ném ngoại lệ, giúp phát hiện mọi sai khác hành vi mà không làm gián đoạn quá trình chấm điểm.
+Để đánh giá khả năng phát hiện lỗi thực tế của các bộ kiểm thử sinh ra từ `Environment`, mỗi bộ kiểm thử $T = \{w_1, \dots, w_m\}$ được thực thi độc lập trên hệ thống thử nghiệm (SUT) của mô hình gốc $M$ và từng bản đột biến $M'$ (*mutant*).
+- **Oracle đầu ra Mealy:** Tại mỗi bước kích hoạt cặp $(s_t, a_t)$, nếu chuyển tiếp hợp lệ, SUT ghi nhận ký hiệu đầu ra quan sát được $\lambda(s_t, a_t)$ (hoặc trạng thái đích $\delta(s_t, a_t)$ đối với mô hình không gắn nhãn đầu ra tường minh) vào vết đầu ra (*trace*). Việc so sánh theo đầu ra ngoài thay vì phơi bày trực tiếp trạng thái nội bộ buộc bộ kiểm thử phải nối tiếp các chuỗi phân biệt phía sau mới phát hiện được lỗi chuyển sai đích có cùng đầu ra tức thời.
+- **Quy ước `"INVALID"`:** Khi gặp một sự kiện $a_t \notin A(s_t)$ không hợp lệ tại trạng thái hiện tại trên mutant (ví dụ do cạnh bị xóa hoặc đổi sự kiện kích hoạt), SUT giữ nguyên trạng thái $s_t$ và ghi nhận mã đặc biệt `"INVALID"` vào vị trí tương ứng trong trace thay vì ném ngoại lệ, giúp phát hiện mọi sai khác hành vi mà không làm gián đoạn quá trình chấm điểm.
 
-### 2. Toán tử đột biến FSM, Kiểm định tương đương và Mutation Score
-Từ mô hình gốc $M = (S, s_0, I, O, \delta, \lambda)$, bộ sinh lỗi tự động tạo tập mutant theo 4 toán tử đột biến chuẩn trên máy trạng thái \cite{papadakis2019mutation}:
+### 2. Năm Toán tử Đột biến FSM, Kiểm định Tương đương, `Deep-MS` và Mutation Score
+Từ mô hình gốc $M = (S, s_0, I, O, \delta, \lambda)$, bộ sinh lỗi tự động tạo tập mutant theo **5 toán tử đột biến** trên máy trạng thái \cite{papadakis2019mutation}:
 1. **Đổi đích chuyển tiếp (*change_target*):** Đổi trạng thái đích của một chuyển tiếp $(s, a, s')$ sang một trạng thái khác $s'' \in S \setminus \{s'\}$.
 2. **Xóa chuyển tiếp (*delete_transition*):** Loại bỏ một chuyển tiếp khỏi bảng chuyển tiếp của $M$.
 3. **Đổi sự kiện kích hoạt (*change_event*):** Thay sự kiện $a$ bằng một sự kiện $a' \in I \setminus A(s)$ chưa được định nghĩa tại trạng thái nguồn $s$.
 4. **Thêm chuyển tiếp sai (*add_transition*):** Bổ sung một chuyển tiếp dẫn về $s_0$ tại cặp $(s, a)$ vốn chưa được định nghĩa trong $M$ ($a \notin A(s)$).
+5. **Đổi nhãn đầu ra Mealy (*change_output*, bổ sung ở v2):** Giữ nguyên trạng thái đích $s'$ nhưng đổi đầu ra $\lambda(s, a)$ sang một nhãn đầu ra khác $o' \in O \setminus \{\lambda(s, a)\}$ (hỗ trợ tham số lấy mẫu xác định theo `seed` qua `max_per_edge` / `max_total` khi cần giới hạn quy mô).
 
-Một ca kiểm thử $w$ **giết** được mutant $M'$ nếu $\text{trace}_M(w) \neq \text{trace}_{M'}(w)$. Để mẫu số đánh giá không bị sai lệch bởi các bản đột biến bất khả phân biệt (*equivalent / unkillable mutants*) \cite{papadakis2019mutation}, nghiên cứu thực hiện kiểm toán bằng thuật toán duyệt theo chiều rộng (BFS) trên máy tích $(s, s')$ từ $(s_0, s_0)$ theo các hành động hợp lệ trong tầm sâu $K = 20$:
-- Trên **4 mô hình benchmark chính thức từ Automata Wiki** (đều là máy Mealy đầy đủ đầu vào, tức $A(s) = I$ tại mọi trạng thái nên *change_event* = 0 và *add_transition* = 0), kết quả kiểm toán xác nhận **100% mutant đều phân biệt được** trong phạm vi $K = 20$ (0 equivalent mutant). Ngược lại, trên các mô hình bộ phận (*partial FSM*) chỉ dùng cho kiểm thử nội bộ như login (683 mutant, lọc 116 *add_transition*, còn 567 mutant hợp lệ) và login_mini (82 mutant, lọc 16 *add_transition*, còn 66 mutant hợp lệ), bộ lọc tự động loại bỏ toàn bộ nhóm *add_transition* bất khả kích hoạt bằng chuỗi đầu vào hợp lệ để bảo toàn *Construct Validity*. Bảng dưới đây tổng hợp đặc trưng cấu trúc và số lượng mutant hợp lệ của 4 hệ thống benchmark chính thức.
+Một ca kiểm thử $w$ **giết** được mutant $M'$ nếu $\text{trace}_M(w) \neq \text{trace}_{M'}(w)$. Để loại bỏ các bản đột biến tương đương hoặc bất khả kích hoạt (*equivalent / unkillable mutants*) \cite{papadakis2019mutation}, nghiên cứu thực hiện kiểm toán bằng thuật toán **BFS trên máy tích $(s, s')$** từ $(s_0, s_0)$ theo các hành động hợp lệ trong tầm sâu $K = 20$ (có tối ưu hóa **single-delta product-BFS** cho mutant chỉ sửa 1 cạnh, chạy `< 1s` trên toàn bộ 9 mô hình kể cả `BitVise2` với 69,498 mutants):
+- Trên cả **7 mô hình benchmark chính thức từ Automata Wiki** (đều là máy Mealy đầy đủ đầu vào, $A(s) = I$ nên *change_event* = 0 và *add_transition* = 0), kết quả kiểm toán xác nhận **100% mutant của cả 5 toán tử đều phân biệt được** trong phạm vi $K = 20$ (`0` equivalent mutant, độ sâu phân biệt tối thiểu lớn nhất `6–17` bước).
+- Trên các mô hình bộ phận (*partial FSM*) chỉ dùng kiểm thử nội bộ như `login` (1,034 mutant gồm `change_output`, lọc 116 *add_transition*, còn 918 mutant hợp lệ) và `login_mini` (82 mutant, lọc 16 *add_transition*, còn 66 mutant hợp lệ), bộ lọc tự động loại bỏ nhóm *add_transition* bất khả kích hoạt bằng chuỗi đầu vào hợp lệ.
 
-**TABLE [X]: Đặc trưng cấu trúc và số lượng mutant hợp lệ của 4 hệ thống benchmark chính thức**
-
-| Hệ thống benchmark | States ($\|S\|$) | Events ($\|I\|$) | Transitions ($\|E\|$) | Pairs ($\|\mathcal{P}_{\text{pair}}\|$) | change_target | delete_transition | change_event | add_transition *(lọc)* | Tổng mutant hợp lệ ($\|\mathcal{M}_{\text{valid}}\|$) | Độ sâu tối thiểu lớn nhất |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| TCP_Windows8_Client | 13 | 10 | 130 | 1.300 | 1.560 | 130 | 0 | 0 *(0)* | **1.690** | 6 bước |
-| GnuTLS_3.3.8_client_full | 15 | 12 | 180 | 2.160 | 2.520 | 180 | 0 | 0 *(0)* | **2.700** | 8 bước |
-| ActiveMQ__two_client_will_retain | 18 | 9 | 162 | 1.458 | 2.754 | 162 | 0 | 0 *(0)* | **2.916** | 10 bước |
-| Dropbear-v2020.81 | 21 | 12 | 252 | 3.024 | 5.040 | 252 | 0 | 0 *(0)* | **5.292** | 11 bước |
-
-Điểm đột biến (**Mutation Score**, $\text{MS}$) được tính trên tập mutant hợp lệ $\mathcal{M}_{\text{valid}}$ theo (3):
+Ngoài **Mutation Score tổng ($\text{MS}$)** tính theo (3):
 $$\text{MS}(T) = \frac{|\{M' \in \mathcal{M}_{\text{valid}} \mid \exists w \in T:\ \text{trace}_M(w) \neq \text{trace}_{M'}(w)\}|}{|\mathcal{M}_{\text{valid}}|} \times 100\% \qquad (3)$$
-trong đó:
-- $T$: bộ kiểm thử thu thập được từ Environment;
-- $w \in T$: một ca kiểm thử thuộc $T$;
-- $M, M'$: mô hình gốc và một bản đột biến thuộc tập mutant phân biệt được $\mathcal{M}_{\text{valid}}$;
-- $\text{trace}_M(w), \text{trace}_{M'}(w)$: chuỗi phản hồi đầu ra Mealy thu được khi thực thi $w$ lần lượt trên SUT của $M$ và $M'$.
+phiên bản v2 báo cáo thêm 3 chỉ số phân tách (tính đồng thời trong 1 lượt duyệt qua `evaluate_suite_mutation_breakdown()`):
+- **`ms_structural`:** $\text{MS}$ trên 4 toán tử cấu trúc (*change_target*, *delete_transition*, *change_event*, *add_transition*).
+- **`ms_change_output`:** $\text{MS}$ riêng trên toán tử *change_output*.
+- **`Deep-MS` (`deep_ms`):** $\text{MS}$ trên tập mutant khó có độ sâu phân biệt tối thiểu `min_depth_to_kill >= 5`, nhằm cô lập năng lực phát hiện lỗi sâu đòi hỏi chuỗi khám phá và hậu tố phân biệt dài.
 
-### 3. Giao thức Thực nghiệm 30 Seeds & Kiểm định Thống kê
-Do các thuật toán tìm kiếm và học tăng cường đều chứa yếu tố ngẫu nhiên, thực nghiệm tuân thủ hướng dẫn thống kê của Arcuri và Briand \cite{arcuri2011practical}:
-- Mỗi cặp (hệ thống, thuật toán) được thực thi độc lập $n = 30$ lần với hạt giống ngẫu nhiên seed từ 101 đến 130 (tách biệt hoàn toàn với tập hạt giống 1–5 dùng khi tinh chỉnh siêu tham số), trong cùng ngân sách $B = 3.000$ bước gọi `env.step()`.
-- Kết quả được tổng hợp theo trung bình $\pm$ độ lệch chuẩn (mean $\pm$ std) kèm biểu đồ đường hội tụ (Step Budget (steps) vs. Transition Coverage (%) / Transition-Pair Coverage (%)) và biểu đồ hộp (Mutation Score (%)).
-- Dùng kiểm định phi tham số **Mann–Whitney U hai phía** ở mức ý nghĩa $\alpha = 0.05$ kết hợp kích thước hiệu ứng **Vargha–Delaney $\hat{A}_{12}$** \cite{arcuri2011practical} cho các cặp so sánh trong **RQ1, RQ2** (Q-GA vs. Random Walk, Pure GA, Q-Learning) và **RQ3** (Q-GA vs. Q-GA-Seed, Q-GA-Mut; Q-GA-Seed vs. Pure GA; Q-GA-Mut vs. Pure GA).
-- Chiều tối ưu hóa được áp dụng nhất quán: đối với Transition Coverage, Transition-Pair Coverage và Mutation Score, giá trị **cao hơn** ($\hat{A}_{12} > 0.5$) là tốt hơn; đối với `steps_to_max_cov` (tốc độ đạt đỉnh bao phủ) và `suite_size` (độ tinh gọn bộ test), giá trị **nhỏ hơn** ($\hat{A}_{12} < 0.5$) là tốt hơn. Một thuật toán chỉ được kết luận vượt trội hơn khi vừa đạt chiều tốt hơn vừa có khác biệt có ý nghĩa thống kê ($p < 0.05$).
+**TABLE [X]: Đặc trưng cấu trúc và kiểm toán mutant 5 toán tử của 7 hệ thống benchmark Automata Wiki ($K = 20$)**
+
+| Hệ thống benchmark | States ($\|S\|$) | Events ($\|I\|$) | Outputs ($\|O\|$) | Transitions ($\|E\|$) | Pairs | `change_target` | `delete_transition` | `change_output` | Tổng hợp lệ ($\|\mathcal{M}_{\text{valid}}\|$) | Mutant sâu (`depth >= 5`) | Max Min-Depth |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `TCP_Windows8_Client` | 13 | 10 | 12 | 130 | 1,300 | 1,560 | 130 | 1,430 | **3,120** | 1,203 | 6 bước |
+| `GnuTLS_3.3.8_client_full` | 15 | 12 | 8 | 180 | 2,160 | 2,520 | 180 | 1,260 | **3,960** | 1,578 | 8 bước |
+| `ActiveMQ__two_client_will_retain` | 18 | 9 | 21 | 162 | 1,458 | 2,754 | 162 | 3,240 | **6,156** | 2,525 | 10 bước |
+| `Dropbear-v2020.81` | 21 | 12 | 14 | 252 | 3,024 | 5,040 | 252 | 3,276 | **8,568** | 6,370 | 11 bước |
+| `OpenSSH-8.8p1` | 37 | 12 | 17 | 444 | 5,328 | 15,984 | 444 | 7,104 | **23,532** | 20,148 | 15 bước |
+| `TCP_Linux_Server` | 57 | 12 | 9 | 684 | 8,208 | 38,304 | 684 | 5,472 | **44,460** | 40,192 | 17 bước |
+| `BitVise2` | 66 | 13 | 16 | 858 | 11,154 | 55,770 | 858 | 12,870 | **69,498** | 61,716 | 17 bước |
+
+*(Cả 7 mô hình đều là máy Mealy đầy đủ đầu vào nên `change_event = 0`, `add_transition = 0`, và `0` equivalent mutant.)*
+
+### 3. Giao thức Thực nghiệm 30 Seeds, Hiệu chỉnh Holm–Bonferroni & Phân tích Tương quan
+Tuân thủ hướng dẫn thống kê cho thuật toán ngẫu nhiên của Arcuri và Briand \cite{arcuri2011practical}:
+- **Quy mô thực nghiệm:** Thực thi **`1,680` lượt chạy độc lập** (`7` benchmark × `8` cấu hình phân biệt × `n = 30` seeds **`101–130`**, tách biệt hoàn toàn với `seeds 1–5` dùng khi tinh chỉnh tham số cho `Q-GA`, `Q-GA-Adap` và kiểm chứng `ga_tuned` tại `p_m = 1.0`).
+- **Ngân sách theo quy mô:** Giữ **`B = 3,000, K = 20`** cho 4 benchmark gốc (`13–21` states) và **`B = 10,000, K = 20`** cho 3 benchmark lớn (`37–66` states); ghi log hội tụ mỗi `50` bước để tính diện tích dưới đường cong chuẩn hóa **`Norm. AUC-TC`** (`0–100%`).
+- **Nén bộ kiểm thử hậu xử lý (offline):** Áp dụng `compact_test_suite` (*Greedy Set-Cover*, chi phí `0 env.step()`) sau khi hết ngân sách để đo `compacted_suite_size` và `compacted_ms`.
+- **Kiểm định giả thuyết bội:** Dùng **Mann–Whitney U hai phía** ($\alpha_{\text{sig}} = 0.05$) kèm hiệu chỉnh toàn cục **Holm–Bonferroni** trên **`m = 672` phép thử chính** (`7` hệ thống × `12` cặp đối chiếu × `8` chỉ số chính: `TC`, `TPC`, `Norm. AUC-TC`, `MS`, `Deep-MS`, `Suite Size`, `Compacted Suite Size`, `Compacted MS`); tách riêng `m = 168` phép thử phụ cho `ms_change_output` và `steps_to_max_cov`.
+- **Kích thước hiệu ứng & chiều thắng:** Kết hợp **Vargha–Delaney $\hat{A}_{12}$**: giá trị **cao hơn** ($\hat{A}_{12} > 0.5$) thắng cho `TC`, `TPC`, `Norm. AUC-TC`, `MS`, `Deep-MS`, `Compacted MS`; giá trị **nhỏ hơn** ($\hat{A}_{12} < 0.5$) thắng cho `Suite Size`, `Compacted Suite Size`, `steps_to_max_cov`. Chỉ kết luận vượt trội khi đồng thời thỏa chiều thắng và $p_{\text{adj}} < 0.05$.
+- **Phân tích tương quan MS–TC:** Tính hệ số **Pearson $r$** và **Spearman $\rho$** giữa `final_trans_cov` và từng chỉ số MS (`mutation_score`, `ms_structural`, `ms_change_output`, `deep_ms`, `compacted_ms`) ở cả 2 cấp độ: trung bình nhóm (`n = 56`) và từng lượt chạy đơn lẻ (`n = 1,680`).
 
 ---
 
 ## Part II: English Version
 
 ### 1. System Under Test (SUT) and Mealy Output Oracle
-To evaluate the fault-revealing effectiveness of test suites collected from Environment, each generated suite $T = \{w_1, \dots, w_m\}$ is replayed independently against the original model $M$ and each faulty copy (*mutant*) $M'$ via our SUT module.
-- **Mealy Output Oracle:** At each step executing $(s_t, a_t)$, if the transition is valid, SUT appends the externally observable output $\lambda(s_t, a_t)$ (falling back to target state $\delta(s_t, a_t)$ for models without explicit output labels) to the execution trace. Relying on external Mealy outputs rather than exposing internal states requires test cases to append distinguishing suffixes to reveal state-transfer faults that produce identical immediate outputs.
-- **"INVALID" Convention:** Whenever an event $a_t \notin A(s_t)$ is undefined at the current state (e.g., on mutants produced by deleting transitions or changing triggering events), SUT keeps the current state unchanged and records "INVALID" in the output trace instead of raising an exception, allowing all behavioral discrepancies to be detected without interrupting evaluation.
+To evaluate the fault-revealing effectiveness of test suites collected from `Environment`, each generated suite $T = \{w_1, \dots, w_m\}$ is replayed independently against the reference model $M$ and each faulty copy (*mutant*) $M'$ via our black-box SUT module.
+- **Mealy Output Oracle:** At each step executing $(s_t, a_t)$, if the transition is valid, SUT appends the externally observable output $\lambda(s_t, a_t)$ (falling back to target state $\delta(s_t, a_t)$ for models without explicit output labels) to the execution trace. Comparing external Mealy outputs rather than internal state IDs requires test cases to append distinguishing suffixes to reveal state-transfer faults that produce identical immediate outputs.
+- **"INVALID" Convention:** Whenever an event $a_t \notin A(s_t)$ is undefined at the current state (e.g., on mutants created by deleting transitions or changing triggering events), SUT leaves the current state unchanged and records `"INVALID"` in the output trace instead of raising an exception, allowing all behavioral discrepancies to be detected without interrupting evaluation.
 
-### 2. FSM Mutation Operators, Equivalence Filtering, and Mutation Score
-From the reference model $M = (S, s_0, I, O, \delta, \lambda)$, four standard FSM mutation operators are applied \cite{papadakis2019mutation}: (1) *change_target* (redirecting a transition to a different state $s'' \in S \setminus \{s'\}$), (2) *delete_transition* (removing an existing transition), (3) *change_event* (replacing the triggering event with an unused event $a' \in I \setminus A(s)$ at source state $s$), and (4) *add_transition* (inserting an extra transition back to $s_0$ for an undefined pair $(s, a)$).
+### 2. Five FSM Mutation Operators, Equivalence Filtering, `Deep-MS`, and Mutation Score
+From the reference model $M = (S, s_0, I, O, \delta, \lambda)$, five FSM mutation operators are applied \cite{papadakis2019mutation}:
+1. *change_target*: redirecting a transition $(s, a, s')$ to a different state $s'' \in S \setminus \{s'\}$.
+2. *delete_transition*: removing an existing transition from $M$.
+3. *change_event*: replacing the triggering event $a$ with an unused event $a' \in I \setminus A(s)$ at source state $s$.
+4. *add_transition*: inserting an extra transition back to $s_0$ for an undefined pair $(s, a)$ with $a \notin A(s)$.
+5. *change_output* (added in v2): preserving the target state $s'$ while replacing $\lambda(s, a)$ with another label $o' \in O \setminus \{\lambda(s, a)\}$ (supporting optional deterministic seeded sampling via `max_per_edge` / `max_total` for scalability).
 
-A test case $w$ kills mutant $M'$ iff $\text{trace}_M(w) \neq \text{trace}_{M'}(w)$. Following standard mutation testing guidelines \cite{papadakis2019mutation}, we perform an exact breadth-first search (BFS) over the product automaton $(s, s')$ starting from $(s_0, s_0)$ along valid input sequences within length $K = 20$ to identify and exclude equivalent or valid-path unkillable mutants. Because all four official Automata Wiki benchmarks (TCP_Windows8_Client, GnuTLS_3.3.8_client_full, ActiveMQ__two_client_will_retain, and Dropbear-v2020.81) are input-complete Mealy machines ($A(s) = I$ at every state, yielding zero *change_event* and *add_transition* mutants), the audit confirms that **100% of generated mutants (1,690, 2,700, 2,916, and 5,292, respectively) are distinguishable within depths 6 to 11** (0 equivalent mutants). For Construct Validity on partial internal FSMs such as login (used solely for internal smoke testing), the filter cleanly removes the 116 *add_transition* mutants that cannot be triggered by valid-action sequences, retaining 567 killable mutants out of 683. Table [X] summarizes the structural properties and valid mutant counts of the four official benchmarks.
+A test case $w$ kills mutant $M'$ iff $\text{trace}_M(w) \neq \text{trace}_{M'}(w)$. Following standard mutation testing guidelines \cite{papadakis2019mutation}, we perform an exact breadth-first search (BFS) over the product automaton $(s, s')$ starting from $(s_0, s_0)$ along valid input sequences within length $K = 20$ to exclude equivalent or valid-path unkillable mutants. To scale to large industrial automata, we implement an exact single-delta product-BFS acceleration that skips the shared prefix via precomputed shortest state distances and prunes merged diagonal pairs ($s_1 = s_2$), auditing all nine repository models (including `BitVise2` with 69,498 mutants) in under 1 second with verified parity against general product BFS.
 
-**TABLE [X]: Structural Properties and Valid Mutant Counts of the Four Official Automata Wiki Benchmarks**
+Because all seven Automata Wiki benchmarks are input-complete Mealy machines ($A(s) = I$ at every state, yielding zero *change_event* and *add_transition* mutants), the audit confirms that **100% of generated mutants across all five operators (3,120 to 69,498) are distinguishable within depths 6 to 17** (`0` equivalent mutants). On partial internal FSMs such as `login` (1,034 five-operator mutants), the filter cleanly excludes the 116 *add_transition* mutants that cannot be triggered by valid-action sequences, retaining 918 killable mutants. Table [X] summarizes the structural properties and audited mutant counts across all seven official benchmarks.
 
-| System | States ($\|S\|$) | Events ($\|I\|$) | Transitions ($\|E\|$) | Pairs ($\|\mathcal{P}_{\text{pair}}\|$) | change_target | delete_transition | change_event | add_transition *(filtered)* | Valid Mutants ($\|\mathcal{M}_{\text{valid}}\|$) | Max Min-Depth |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| TCP_Windows8_Client | 13 | 10 | 130 | 1,300 | 1,560 | 130 | 0 | 0 *(0)* | **1,690** | 6 steps |
-| GnuTLS_3.3.8_client_full | 15 | 12 | 180 | 2,160 | 2,520 | 180 | 0 | 0 *(0)* | **2,700** | 8 steps |
-| ActiveMQ__two_client_will_retain | 18 | 9 | 162 | 1,458 | 2,754 | 162 | 0 | 0 *(0)* | **2,916** | 10 steps |
-| Dropbear-v2020.81 | 21 | 12 | 252 | 3,024 | 5,040 | 252 | 0 | 0 *(0)* | **5,292** | 11 steps |
+**TABLE [X]: Structural Properties and Five-Operator Audited Mutant Counts of the Seven Automata Wiki Benchmarks ($K = 20$)**
 
-The Mutation Score ($\text{MS}$) is then computed over the valid non-equivalent mutant set $\mathcal{M}_{\text{valid}}$ as in (3):
+| Benchmark System | States ($\|S\|$) | Events ($\|I\|$) | Outputs ($\|O\|$) | Transitions ($\|E\|$) | Pairs | `change_target` | `delete_transition` | `change_output` | Valid Mutants ($\|\mathcal{M}_{\text{valid}}\|$) | Deep (`depth >= 5`) | Max Min-Depth |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `TCP_Windows8_Client` | 13 | 10 | 12 | 130 | 1,300 | 1,560 | 130 | 1,430 | **3,120** | 1,203 | 6 |
+| `GnuTLS_3.3.8_client_full` | 15 | 12 | 8 | 180 | 2,160 | 2,520 | 180 | 1,260 | **3,960** | 1,578 | 8 |
+| `ActiveMQ__two_client_will_retain` | 18 | 9 | 21 | 162 | 1,458 | 2,754 | 162 | 3,240 | **6,156** | 2,525 | 10 |
+| `Dropbear-v2020.81` | 21 | 12 | 14 | 252 | 3,024 | 5,040 | 252 | 3,276 | **8,568** | 6,370 | 11 |
+| `OpenSSH-8.8p1` | 37 | 12 | 17 | 444 | 5,328 | 15,984 | 444 | 7,104 | **23,532** | 20,148 | 15 |
+| `TCP_Linux_Server` | 57 | 12 | 9 | 684 | 8,208 | 38,304 | 684 | 5,472 | **44,460** | 40,192 | 17 |
+| `BitVise2` | 66 | 13 | 16 | 858 | 11,154 | 55,770 | 858 | 12,870 | **69,498** | 61,716 | 17 |
+
+*Note: All seven benchmarks are input-complete Mealy machines (`change_event = 0`, `add_transition = 0`, and `0` equivalent mutants filtered).*
+
+The overall Mutation Score ($\text{MS}$) is computed over $\mathcal{M}_{\text{valid}}$ as in (3):
 $$\text{MS}(T) = \frac{|\{M' \in \mathcal{M}_{\text{valid}} \mid \exists w \in T:\ \text{trace}_M(w) \neq \text{trace}_{M'}(w)\}|}{|\mathcal{M}_{\text{valid}}|} \times 100\% \qquad (3)$$
-where $T$ is the generated test suite, $w \in T$ is an individual test case, $M$ and $M'$ denote the original model and a distinguishable mutant in $\mathcal{M}_{\text{valid}}$, and $\text{trace}_M(w)$ and $\text{trace}_{M'}(w)$ denote the observable Mealy output traces produced by SUT on $M$ and $M'$, respectively.
+where $T$ is the test suite, $w \in T$ is an individual test case, and $\text{trace}_M(w)$ and $\text{trace}_{M'}(w)$ denote the observable Mealy output traces produced on $M$ and $M'$. To sharpen fault-detection diagnostics, `evaluate_suite_mutation_breakdown()` additionally reports:
+- **`ms_structural`:** MS restricted to the four structural operators (*change_target*, *delete_transition*, *change_event*, *add_transition*).
+- **`ms_change_output`:** MS restricted to *change_output* mutants.
+- **`Deep-MS` (`deep_ms`):** MS restricted to hard mutants requiring at least 5 steps to distinguish (`min_depth_to_kill >= 5`), isolating deep state-transfer and multi-step suffix-dependent faults.
 
-### 3. Statistical Evaluation Protocol (30 Seeds, Mann–Whitney U, and Vargha–Delaney $\hat{A}_{12}$)
-To account for stochastic variance in randomized search and reinforcement learning algorithms, experiments follow the statistical guidelines of Arcuri and Briand \cite{arcuri2011practical}. Every (system, algorithm) configuration is executed over $n = 30$ independent random seeds (101–130, strictly disjoint from the hyperparameter-tuning seeds 1–5) under the same fixed budget of $B = 3,000$ `env.step()` calls. Results are reported as mean $\pm$ standard deviation alongside convergence curves and Mutation Score boxplots. Pairwise differences for RQ1–RQ2 (Q-GA against Random Walk, Pure GA, and Q-Learning) and RQ3 (Q-GA against Q-GA-Seed and Q-GA-Mut, plus each variant against Pure GA) are assessed using the two-sided **Mann–Whitney U test** at significance level $\alpha = 0.05$ together with the non-parametric **Vargha–Delaney $\hat{A}_{12}$ effect size**. Higher values indicate better performance for Transition Coverage, Transition-Pair Coverage, and Mutation Score ($\hat{A}_{12} > 0.5$), whereas lower values indicate better efficiency and compactness for `steps_to_max_cov` and `suite_size` ($\hat{A}_{12} < 0.5$). An algorithm is concluded to outperform a baseline only when it achieves both a superior direction and statistical significance ($p < 0.05$).
+### 3. Statistical Evaluation Protocol (30 Seeds, Holm–Bonferroni `m = 672`, and MS–TC Correlations)
+Following Arcuri and Briand \cite{arcuri2011practical}, we execute **1,680 independent runs** (`7` benchmarks $\times$ `8` distinct algorithms $\times$ `n = 30` seeds `101–130`, strictly disjoint from tuning seeds `1–5` used to configure `Q-GA`, `Q-GA-Adap`, and validate `Pure GA` at $p_m = 1.0$). The four original benchmarks (13–21 states) run under $B = 3,000$, while the three large benchmarks (37–66 states) run under $B = 10,000$; all models share $K = 20$ and 50-step convergence logging to compute Normalized Area Under the Transition Coverage Curve (`Norm. AUC-TC`, 0–100%). Offline Greedy Set-Cover compaction runs post-hoc at zero `env.step()` cost to report `compacted_suite_size` and `compacted_ms`.
+
+Results are summarized as mean $\pm$ standard deviation alongside 7-panel convergence curves and Mutation Score boxplots. Pairwise differences are evaluated using the two-sided **Mann–Whitney U test** with global **Holm–Bonferroni multiple-testing correction** across all **`m = 672` primary hypothesis tests** (`7` benchmarks $\times$ `12` comparison pairs $\times$ `8` primary metrics: `TC`, `TPC`, `Norm. AUC-TC`, `MS`, `Deep-MS`, `Suite Size`, `Compacted Suite Size`, and `Compacted MS`) at family-wise significance level $\alpha_{\text{sig}} = 0.05$, with auxiliary metrics (`ms_change_output` and `steps_to_max_cov`) adjusted separately (`m = 168`). Each test is paired with the non-parametric **Vargha–Delaney $\hat{A}_{12}$ effect size**: higher values win for `TC`, `TPC`, `Norm. AUC-TC`, `MS`, `Deep-MS`, and `Compacted MS` ($\hat{A}_{12} > 0.5$), whereas lower values win for `Suite Size`, `Compacted Suite Size`, and `steps_to_max_cov` ($\hat{A}_{12} < 0.5$). An algorithm is claimed to outperform another only when it achieves both a superior direction and $p_{\text{adj}} < 0.05$. Finally, we compute Pearson $r$ and Spearman $\rho$ correlations between `final_trans_cov` and each mutation metric both across `(system, algo)` means (`n = 56`) and across individual runs (`n = 1,680`).
