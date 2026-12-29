@@ -17,13 +17,13 @@ Storing the state trace $\mathbf{s}$ alongside $\mathbf{a}$ enables constant-tim
 ### Population Initialization and Q-Seeding Handover
 The initial population $P_0$ of size $N$ (default $N = 12$) is constructed according to the algorithm configuration:
 1. **Random Initialization (Pure GA and Q-GA-Mut):** Each individual $x \in P_0$ is generated via online environment rollout from an empty candidate sequence $\mathbf{a}_{\text{cand}} = ()$ using Dynamic Repair (Section IV-B), consuming steps from the budget $B$.
-2. **Guided Initialization from Phase 1 (Q-GA and Q-GA-Seed):** In Phase 1 (Q-Seeding), Tabular Q-Learning (Algorithm 1) executes within the budget:
+2. **Guided Initialization from Phase 1 (Q-GA, Q-GA-Seed, Q-GA-NoCross, and Q-GA-Adap):** In Phase 1 (Q-Seeding), Tabular Q-Learning (Algorithm 1) executes within the budget:
    $$B_1 = \min\!\left(B_{\text{avail}},\, \max\!\left(1,\, \lfloor \rho \cdot B_{\text{avail}} \rfloor\right)\right)$$
-   with default ratio $\rho = 0.5$ ($B_1 = 1{,}500$ steps when $B = 3{,}000$), producing the learned action-value table $Q: S \times I \to \mathbb{R}$ and the union of all Phase 1 episodes and newly collected test-suite cases. Duplicate sequences are deduplicated (retaining the highest recorded episode reward $R_{\text{ep}}$) and ranked in descending lexicographical order of:
+   with fixed ratio $\rho = 0.5$ in `Q-GA` ($B_1 = 1{,}500$ when $B = 3{,}000$; $B_1 = 5{,}000$ when $B = 10{,}000$), or dynamically determined within $[\rho_{\min}, \rho_{\max}] = [0.20, 0.80]$ via the `T1` adaptive handover rule ($W = 200$, $d_W$, $r_{\text{reset}}$) in `Q-GA-Adap`, producing the learned action-value table $Q: S \times I \to \mathbb{R}$ and the union of all Phase 1 episodes and newly collected test-suite cases. Duplicate sequences are deduplicated (retaining the highest recorded episode reward $R_{\text{ep}}$) and ranked in descending lexicographical order of:
    $$\operatorname{rank}(\mathbf{a}) = \left(|U(\mathbf{a})|,\, R_{\text{ep}}(\mathbf{a}),\, |\mathbf{a}|\right)$$
    where $|U(\mathbf{a})|$ is the number of distinct valid transitions traversed by $\mathbf{a}$ on $\delta$, $R_{\text{ep}}(\mathbf{a})$ is the cumulative episode reward, and $|\mathbf{a}|$ is the sequence length. The top $N$ sequences form the seed pool $\mathcal{E}_{\text{seed}}$.
 
-To preserve the entire Phase 2 budget ($B_2 = B - B_1 = 1{,}500$ steps) for evolutionary search, each sequence $\mathbf{a} \in \mathcal{E}_{\text{seed}}$ is statically reconstructed into an individual $x \in P_0$ on $\delta$ at **zero environment-step cost**, retaining its valid prefix and assigning a baseline structural fitness $F_{\text{struct}}(x) = 0.2 \cdot |U(x)|$. If $|\mathcal{E}_{\text{seed}}| < N$, remaining slots in $P_0$ are filled via online rollout within $B_2$.
+To preserve the entire Phase 2 budget ($B_2 = B - B_1$) for evolutionary search, each sequence $\mathbf{a} \in \mathcal{E}_{\text{seed}}$ is statically reconstructed into an individual $x \in P_0$ on $\delta$ at **zero environment-step cost**, retaining its valid prefix and assigning a baseline structural fitness $F_{\text{struct}}(x) = 0.2 \cdot |U(x)|$. If $|\mathcal{E}_{\text{seed}}| < N$, remaining slots in $P_0$ are filled via online rollout within $B_2$.
 
 ---
 
@@ -59,7 +59,7 @@ Because discovery rewards ($+1.0, +0.5$) are granted only once per transition or
 $$F_{\text{struct}}(x) = 0.2 \cdot |U(x)|$$
 
 ### Test Suite Collection and Strict Budget Control
-Every completed episode is automatically added (deduplicated) to the test suite $T$ if and only if it contributes at least one new transition or transition pair ($D(x) \ge 1$). All algorithms share a hard global budget cap of $\text{total\_steps} \le B = 3{,}000$; environment resets and static simulations on $\delta$ do not increment $\text{total\_steps}$.
+Every completed episode is automatically added (deduplicated) to the test suite $T$ if and only if it contributes at least one new transition or transition pair ($D(x) \ge 1$). All algorithms share a hard global budget cap of $\text{total\_steps} \le B$ ($B = 3{,}000$ for the four 13--21-state benchmarks and $B = 10{,}000$ for the three 37--66-state benchmarks); environment resets and static simulations on $\delta$ do not increment $\text{total\_steps}$.
 
 ---
 
@@ -169,9 +169,9 @@ To isolate the individual contribution and synergy of Q-Seeding (Phase 1), Q-Gui
 | **Q-GA-Mut** | 0% Phase 1 + 100% Phase 2 | No | Yes ($0.8$) | **Yes** (from empty $Q$) | **Yes** | Ablation 2: isolates Q-Guided Frontier Mutation (RQ3) |
 | **Q-GA-NoCross** | 50% Phase 1 + 50% Phase 2 | **Yes** | **No ($0.0$)** | **Yes** (from Phase 1 $Q$) | **Yes** | Ablation 3: isolates Single-Point Crossover vs. Frontier Mutation (RQ3) |
 | **Q-GA** | 50% Phase 1 + 50% Phase 2 | **Yes** | Yes ($0.8$) | **Yes** (from Phase 1 $Q$) | **Yes** | Full fixed-ratio hybrid method (RQ1--RQ3) |
-| **Q-GA-Adap** | Adaptive Phase 1 ($\rho \in [0.2, 0.8]$) + Phase 2 | **Yes** (adaptive) | Yes ($0.8$) | **Yes** (from Phase 1 $Q$) | **Yes** | Adaptive handover hybrid variant (v2) |
+| **Q-GA-Adap** | Adaptive Phase 1 ($[\rho_{\min}, \rho_{\max}] = [0.20, 0.80]$, $W = 200$, $d_W$, $r_{\text{reset}}$, `T1`) + Phase 2 | **Yes** (adaptive) | Yes ($0.8$) | **Yes** (from Phase 1 $Q$) | **Yes** | Adaptive handover hybrid variant (v2) |
 
-Across the seven Automata Wiki protocol benchmarks over 30 independent random seeds (`101--130`, strictly disjoint from the `1--5` tuning seeds \cite{arcuri2011practical}), statistical significance is evaluated using the two-sided Mann--Whitney U test ($\alpha = 0.05$) with global Holm--Bonferroni correction and Vargha--Delaney $\hat{A}_{12}$ effect sizes.
+Across all seven Automata Wiki protocol benchmarks (13--66 states, 1,680 independent runs over 30 random seeds `101--130`, strictly disjoint from the `1--5` tuning seeds \cite{arcuri2011practical}), statistical significance is evaluated using the two-sided Mann--Whitney U test ($\alpha = 0.05$) with global Holm--Bonferroni correction across $m = 672$ primary hypothesis tests ($m = 168$ auxiliary tests for `ms_change_output` and `steps_to_max_cov`) and Vargha--Delaney $\hat{A}_{12}$ effect sizes, including `Deep-MS` (`min_depth_to_kill >= 5`).
 
 ### Independent Mutation-Rate Validation for Pure GA (`ga_tuned`)
 To address potential hyperparameter-fairness concerns that locking $p_m = 1.0$ could handicap the standalone `Pure GA` baseline, we conducted an independent grid search over $p_m \in \{0.1, 0.2, 0.3, 0.5, 0.8, 1.0\}$ strictly on the disjoint tuning seeds `1--5` across all seven v2 benchmarks ($210$ runs, recorded in `results/tuning_n3_ga_pm.csv`):
@@ -188,7 +188,7 @@ To address potential hyperparameter-fairness concerns that locking $p_m = 1.0$ c
 Pure GA performance increases monotonically with $p_m$, reaching its optimum at $p_m = 1.0$ (ranking first on **7/7** benchmarks for TPC and **4/7** for TC). Because mutation is paired with suffix truncation and Online Dynamic Repair, higher $p_m$ prevents wasting steps replaying identical parent trajectories. Consequently, `ga_tuned` locks $p_m = 1.0$, confirming that the shared `Pure GA` configuration ($p_m = 1.0$) is already optimal for the evolutionary baseline and requires no redundant official runs.
 
 ### Post-hoc Greedy Set-Cover Suite Compaction
-Because the environment collects every episode that yields at least one new discovery, the raw test suite $T$ approaches the upper bound $B / K$ (e.g., $\approx 150$ test cases at $B = 3{,}000$), accumulating earlier cases whose coverage is subsumed by later trajectories. To reduce suite size without consuming any additional SUT interaction budget, we apply an offline post-processing compaction procedure (`compact_test_suite`, **0 `env.step()` cost**):
+Because the environment collects every episode that yields at least one new discovery, the raw test suite $T$ approaches the upper bound $B / K$ (e.g., $\approx 150$ test cases at $B = 3{,}000$, or $\approx 470$ at $B = 10{,}000$), accumulating earlier cases whose coverage is subsumed by later trajectories. To reduce suite size without consuming any additional SUT interaction budget, we apply an offline post-processing compaction procedure (`compact_test_suite`, **0 `env.step()` cost**):
 
 1. **Static Coverage Extraction:** Each candidate test case $\mathbf{a}_j \in T$ is statically simulated from $s_0$ on the transition map $\delta$ (stopping if an invalid event is encountered) to compute its covered transition set $U(\mathbf{a}_j)$ and, when `preserve_pairs=True`, its covered transition-pair set $P(\mathbf{a}_j)$. Let $\mathcal{U}_{\text{rem}} = \bigcup_j U(\mathbf{a}_j)$ and $\mathcal{P}_{\text{rem}} = \bigcup_j P(\mathbf{a}_j)$.
 2. **Greedy Selection with Deterministic Tie-Breaking:** While $\mathcal{U}_{\text{rem}} \neq \emptyset$ or $\mathcal{P}_{\text{rem}} \neq \emptyset$, select the unused test case $\mathbf{a}_j$ maximizing the uncovered coverage gain:
@@ -201,9 +201,9 @@ This procedure guarantees $|T_{\text{comp}}| \le |T|$ while preserving **100%** 
 
 | Symbol | Parameter Description | Locked Value | Configuration Basis |
 |---|---|---|---|
-| $B$ | Maximum interaction step budget | 3,000 (small/med) / 10,000 (large) | Fixed per benchmark scale |
+| $B$ | Maximum interaction step budget | 3,000 (13--21 states) / 10,000 (37--66 states) | Fixed per benchmark scale |
 | $K$ | Maximum test case / episode length | 20 steps | Fixed across all experiments |
-| $\rho$ | Phase 1 Q-Seeding budget ratio | 0.5 (`Q-GA`) / $[0.2, 0.8]$ (`Q-GA-Adap`) | Tuned on disjoint seeds `1--5` |
+| $\rho$ | Phase 1 Q-Seeding budget ratio | 0.5 (`Q-GA`) / $[\rho_{\min}, \rho_{\max}] = [0.20, 0.80]$ (`Q-GA-Adap`, $W = 200$, $d_W < 0.085$, $r_{\text{reset}} \ge 0.02$, `T1`) | Tuned on disjoint seeds `1--5` |
 | $N$ | GA population size | 12 individuals | Tuned on disjoint seeds `1--5` |
 | $k_{\text{tour}}$ | Tournament selection size | 3 individuals | Standard GA setting |
 | $p_c$ | Single-point crossover rate | 0.8 (`0.0` in `Q-GA-NoCross`) | Standard GA setting / Ablation 3 |
