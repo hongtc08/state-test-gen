@@ -1245,90 +1245,315 @@ def generate_plots(
             {
                 "font.family": "serif",
                 "font.serif": ["Times New Roman", "DejaVu Serif"],
-                "font.size": 8,
+                "font.size": 7.5 if len(systems) > 4 else 8,
             }
         )
 
-        # 1. Convergence Curve (2 hàng: Transition Coverage & Transition-Pair Coverage)
-        n_cols = max(1, len(systems))
-        fig, axes = plt.subplots(2, n_cols, figsize=(3.4 * n_cols, 4.6), squeeze=False, sharey=True)
+        # Nhãn ngắn gọn cho tiêu đề subplot (khi có > 4 hệ thống)
+        short_sys_names: dict[str, str] = {
+            "TCP_Windows8_Client": "TCP_Win8 (B=3k)",
+            "GnuTLS_3.3.8_client_full": "GnuTLS (B=3k)",
+            "ActiveMQ__two_client_will_retain": "ActiveMQ (B=3k)",
+            "Dropbear-v2020.81": "Dropbear (B=3k)",
+            "OpenSSH-8.8p1": "OpenSSH-8.8p1 (B=10k)",
+            "TCP_Linux_Server": "TCP_Linux_Server (B=10k)",
+            "BitVise2": "BitVise2 (B=10k)",
+        }
+        algo_linestyles: dict[str, str] = {
+            "random_walk": "-",
+            "ga": "-",
+            "ga_tuned": "-.",
+            "qlearn": "-",
+            "q_ga_seed": "--",
+            "q_ga_mut": ":",
+            "q_ga_nocross": "-.",
+            "q_ga": "-",
+            "q_ga_adap": "-",
+        }
+        algo_short_codes: dict[str, str] = {
+            "random_walk": "RW",
+            "ga": "GA",
+            "ga_tuned": "GA*",
+            "qlearn": "QL",
+            "q_ga_seed": "Seed",
+            "q_ga_mut": "Mut",
+            "q_ga_nocross": "NoC",
+            "q_ga": "QGA",
+            "q_ga_adap": "Adap",
+        }
+
         all_algos = _ordered_algos([a for (_, a) in series])
-        legend_map: dict[str, Any] = {}
-        for c_idx, sys_name in enumerate(systems):
-            for r_idx, (y_lbl, mean_i, std_i) in enumerate(
-                [("Transition Coverage (%)", 1, 2), ("Transition-Pair Coverage (%)", 3, 4)]
-            ):
-                ax = axes[r_idx][c_idx]
-                for algo in all_algos:
-                    pts = series.get((sys_name, algo))
-                    if not pts:
-                        continue
-                    xs = [p[0] for p in pts]
-                    ys = [p[mean_i] for p in pts]
-                    lo = [max(0.0, p[mean_i] - p[std_i]) for p in pts]
-                    hi = [min(100.0, p[mean_i] + p[std_i]) for p in pts]
-                    col = tuple(c / 255.0 for c in ALGO_COLORS.get(algo, (50, 50, 50)))
-                    (line,) = ax.plot(xs, ys, color=col, linewidth=1.5)
-                    if algo not in legend_map:
-                        legend_map[algo] = line
-                    ax.fill_between(xs, lo, hi, color=col, alpha=0.15)
-                if r_idx == 0:
-                    ax.set_title(sys_name, fontsize=9, fontweight="bold")
-                if c_idx == 0:
-                    ax.set_ylabel(y_lbl, fontsize=8)
-                if r_idx == 1:
-                    ax.set_xlabel("Step Budget (steps)", fontsize=8)
-                ax.set_ylim(0, 102)
-                ax.grid(True, linestyle="--", alpha=0.4)
+        if len(systems) > 4:
+            # 1. Convergence Curve — IEEE double-column 4+3 layout
+            from matplotlib.gridspec import GridSpec  # type: ignore[import-not-found]
+            from matplotlib.patches import Patch  # type: ignore[import-not-found]
 
-        handles = [legend_map[a] for a in all_algos if a in legend_map]
-        labels = [ALGO_LABELS.get(a, a) for a in all_algos if a in legend_map]
-        if handles:
-            ncol = min(len(handles), 3 if n_cols == 1 else 6)
-            fig.legend(handles, labels, loc="upper center", ncol=ncol, frameon=False, fontsize=8)
-            top_rect = 0.88 if len(handles) > ncol else 0.92
-        else:
-            top_rect = 0.96
-        fig.tight_layout(rect=(0.0, 0.0, 1.0, top_rect))
-        fig.savefig(conv_png, dpi=300)
-        fig.savefig(conv_svg)
-        plt.close(fig)
-
-        # 2. Mutation Score Boxplot
-        grouped: dict[tuple[str, str], list[float]] = {}
-        algos_set: set[str] = set()
-        for row in summary_rows:
-            algos_set.add(row["algo"])
-            grouped.setdefault((row["system"], row["algo"]), []).append(float(row["mutation_score"]))
-        algos = _ordered_algos(algos_set)
-
-        fig2, axes2 = plt.subplots(1, n_cols, figsize=(3.4 * n_cols, 3.0), squeeze=False, sharey=True)
-        for c_idx, sys_name in enumerate(systems):
-            ax = axes2[0][c_idx]
-            data = [grouped.get((sys_name, a), [0.0]) for a in algos]
-            bp = ax.boxplot(data, patch_artist=True)
-            ax.set_xticks(range(1, len(algos) + 1))
-            ax.set_xticklabels(
-                [ALGO_LABELS.get(a, a) for a in algos],
-                rotation=22,
-                ha="right",
-                fontsize=7,
+            n_cols_grid = 4
+            fig = plt.figure(figsize=(7.16, 6.2))
+            gs = GridSpec(
+                4,
+                n_cols_grid,
+                figure=fig,
+                height_ratios=[1.0, 1.0, 1.0, 1.0],
+                hspace=0.42,
+                wspace=0.14,
+                left=0.075,
+                right=0.985,
+                top=0.955,
+                bottom=0.075,
             )
-            for patch, algo in zip(bp["boxes"], algos):
-                col = tuple(c / 255.0 for c in ALGO_COLORS.get(algo, (50, 50, 50)))
-                patch.set_facecolor((*col, 0.35))
-                patch.set_edgecolor(col)
-            ax.set_title(sys_name, fontsize=9, fontweight="bold")
-            if c_idx == 0:
-                ax.set_ylabel("Mutation Score (%)", fontsize=8)
-            ax.set_xlabel("Test Generation Algorithm", fontsize=8)
-            ax.set_ylim(0, 105)
-            ax.grid(True, axis="y", linestyle="--", alpha=0.4)
+            legend_map: dict[str, Any] = {}
+            metric_rows = [("TC (%)", 1, 2), ("TPC (%)", 3, 4)]
 
-        fig2.tight_layout()
-        fig2.savefig(box_png, dpi=300)
-        fig2.savefig(box_svg)
-        plt.close(fig2)
+            for s_idx, sys_name in enumerate(systems):
+                block_row = 0 if s_idx < 4 else 2
+                col_idx = s_idx if s_idx < 4 else (s_idx - 4)
+                max_step_sys = max(
+                    (pt[0] for (s, _), pts in series.items() if s == sys_name for pt in pts),
+                    default=3000,
+                )
+                title_txt = short_sys_names.get(sys_name, sys_name)
+                for m_idx, (y_lbl, mean_i, std_i) in enumerate(metric_rows):
+                    ax = fig.add_subplot(gs[block_row + m_idx, col_idx])
+                    for algo in all_algos:
+                        pts = series.get((sys_name, algo))
+                        if not pts:
+                            continue
+                        xs = [p[0] for p in pts]
+                        ys = [p[mean_i] for p in pts]
+                        lo = [max(0.0, p[mean_i] - p[std_i]) for p in pts]
+                        hi = [min(100.0, p[mean_i] + p[std_i]) for p in pts]
+                        col = tuple(c / 255.0 for c in ALGO_COLORS.get(algo, (50, 50, 50)))
+                        ls = algo_linestyles.get(algo, "-")
+                        lw = 1.45 if algo in ("q_ga", "q_ga_adap", "qlearn") else 1.05
+                        (line,) = ax.plot(xs, ys, color=col, linewidth=lw, linestyle=ls)
+                        if algo not in legend_map:
+                            legend_map[algo] = line
+                        ax.fill_between(xs, lo, hi, color=col, alpha=0.10, linewidth=0)
+                    if m_idx == 0:
+                        ax.set_title(title_txt, fontsize=7.5, fontweight="bold", pad=3)
+                    ax.set_ylim(0, 102)
+                    ax.set_yticks([0, 25, 50, 75, 100])
+                    ax.set_xlim(0, max_step_sys)
+                    if max_step_sys == 3000:
+                        ax.set_xticks([0, 1000, 2000, 3000])
+                        ax.set_xticklabels(["0", "1k", "2k", "3k"], fontsize=6.5)
+                    elif max_step_sys == 10000:
+                        ax.set_xticks([0, 2500, 5000, 7500, 10000])
+                        ax.set_xticklabels(["0", "2.5k", "5k", "7.5k", "10k"], fontsize=6.5)
+                    else:
+                        ax.tick_params(axis="x", labelsize=6.5)
+                    if col_idx == 0:
+                        ax.set_ylabel(y_lbl, fontsize=7.5)
+                        ax.tick_params(axis="y", labelsize=6.5)
+                    else:
+                        ax.set_yticklabels([])
+                    if m_idx == 0:
+                        ax.set_xticklabels([])
+                    else:
+                        ax.set_xlabel("Step Budget", fontsize=7.0, labelpad=2)
+                    ax.grid(True, linestyle="--", linewidth=0.45, alpha=0.45)
+
+            # Dedicated legend panel at bottom-right (rows 2-3, col 3)
+            leg_ax = fig.add_subplot(gs[2:4, 3])
+            leg_ax.axis("off")
+            handles = [legend_map[a] for a in all_algos if a in legend_map]
+            labels = [ALGO_LABELS.get(a, a) for a in all_algos if a in legend_map]
+            if handles:
+                leg_ax.legend(
+                    handles,
+                    labels,
+                    loc="center left",
+                    bbox_to_anchor=(0.02, 0.56),
+                    frameon=True,
+                    facecolor="#f9f9f9",
+                    edgecolor="#cccccc",
+                    fontsize=7.0,
+                    title="Algorithms",
+                    title_fontsize=7.5,
+                    labelspacing=0.42,
+                    handlelength=2.2,
+                )
+            leg_ax.text(
+                0.04,
+                0.09,
+                "Top: B = 3,000 steps\nBottom: B = 10,000 steps\nShading: ±1 std (n = 30)",
+                fontsize=6.5,
+                color="#444444",
+                va="bottom",
+                ha="left",
+                transform=leg_ax.transAxes,
+                linespacing=1.35,
+            )
+            fig.savefig(conv_png, dpi=300)
+            fig.savefig(conv_svg)
+            plt.close(fig)
+
+            # 2. Mutation Score Boxplot — IEEE double-column 4+3 layout
+            grouped: dict[tuple[str, str], list[float]] = {}
+            algos_set: set[str] = set()
+            for row in summary_rows:
+                algos_set.add(row["algo"])
+                grouped.setdefault((row["system"], row["algo"]), []).append(
+                    float(row["mutation_score"])
+                )
+            algos = _ordered_algos(algos_set)
+
+            fig2 = plt.figure(figsize=(7.16, 4.15))
+            gs2 = GridSpec(
+                2,
+                n_cols_grid,
+                figure=fig2,
+                hspace=0.38,
+                wspace=0.14,
+                left=0.075,
+                right=0.985,
+                top=0.93,
+                bottom=0.10,
+            )
+            for s_idx, sys_name in enumerate(systems):
+                r_idx = 0 if s_idx < 4 else 1
+                c_idx = s_idx if s_idx < 4 else (s_idx - 4)
+                ax = fig2.add_subplot(gs2[r_idx, c_idx])
+                data = [grouped.get((sys_name, a), [0.0]) for a in algos]
+                bp = ax.boxplot(
+                    data,
+                    patch_artist=True,
+                    widths=0.62,
+                    flierprops={"marker": "o", "markersize": 2.2, "markeredgewidth": 0.6},
+                    medianprops={"color": "#111111", "linewidth": 1.1},
+                    whiskerprops={"linewidth": 0.8},
+                    capprops={"linewidth": 0.8},
+                )
+                ax.set_xticks(range(1, len(algos) + 1))
+                ax.set_xticklabels(
+                    [algo_short_codes.get(a, a) for a in algos],
+                    rotation=35,
+                    ha="right",
+                    fontsize=6.3,
+                )
+                for patch, algo in zip(bp["boxes"], algos):
+                    col = tuple(c / 255.0 for c in ALGO_COLORS.get(algo, (50, 50, 50)))
+                    patch.set_facecolor((*col, 0.40))
+                    patch.set_edgecolor(col)
+                    patch.set_linewidth(0.85)
+                ax.set_title(short_sys_names.get(sys_name, sys_name), fontsize=7.5, fontweight="bold", pad=3)
+                ax.set_ylim(0, 105)
+                ax.set_yticks([0, 20, 40, 60, 80, 100])
+                if c_idx == 0:
+                    ax.set_ylabel("Mutation Score (%)", fontsize=7.5)
+                    ax.tick_params(axis="y", labelsize=6.5)
+                else:
+                    ax.set_yticklabels([])
+                ax.grid(True, axis="y", linestyle="--", linewidth=0.45, alpha=0.45)
+
+            leg_ax2 = fig2.add_subplot(gs2[1, 3])
+            leg_ax2.axis("off")
+            patches = [
+                Patch(
+                    facecolor=(*(c / 255.0 for c in ALGO_COLORS.get(a, (50, 50, 50))), 0.40),
+                    edgecolor=tuple(c / 255.0 for c in ALGO_COLORS.get(a, (50, 50, 50))),
+                    linewidth=0.85,
+                    label=f"{algo_short_codes.get(a, a)}: {ALGO_LABELS.get(a, a)}",
+                )
+                for a in algos
+            ]
+            leg_ax2.legend(
+                handles=patches,
+                loc="center left",
+                bbox_to_anchor=(0.0, 0.52),
+                frameon=True,
+                facecolor="#f9f9f9",
+                edgecolor="#cccccc",
+                fontsize=6.6,
+                title="Algorithm Key",
+                title_fontsize=7.3,
+                labelspacing=0.38,
+                handlelength=1.4,
+            )
+            fig2.savefig(box_png, dpi=300)
+            fig2.savefig(box_svg)
+            plt.close(fig2)
+        else:
+            # 1. Convergence Curve (2 hàng: Transition Coverage & Transition-Pair Coverage)
+            n_cols = max(1, len(systems))
+            fig, axes = plt.subplots(2, n_cols, figsize=(3.4 * n_cols, 4.6), squeeze=False, sharey=True)
+            legend_map = {}
+            for c_idx, sys_name in enumerate(systems):
+                for r_idx, (y_lbl, mean_i, std_i) in enumerate(
+                    [("Transition Coverage (%)", 1, 2), ("Transition-Pair Coverage (%)", 3, 4)]
+                ):
+                    ax = axes[r_idx][c_idx]
+                    for algo in all_algos:
+                        pts = series.get((sys_name, algo))
+                        if not pts:
+                            continue
+                        xs = [p[0] for p in pts]
+                        ys = [p[mean_i] for p in pts]
+                        lo = [max(0.0, p[mean_i] - p[std_i]) for p in pts]
+                        hi = [min(100.0, p[mean_i] + p[std_i]) for p in pts]
+                        col = tuple(c / 255.0 for c in ALGO_COLORS.get(algo, (50, 50, 50)))
+                        (line,) = ax.plot(xs, ys, color=col, linewidth=1.5)
+                        if algo not in legend_map:
+                            legend_map[algo] = line
+                        ax.fill_between(xs, lo, hi, color=col, alpha=0.15)
+                    if r_idx == 0:
+                        ax.set_title(sys_name, fontsize=9, fontweight="bold")
+                    if c_idx == 0:
+                        ax.set_ylabel(y_lbl, fontsize=8)
+                    if r_idx == 1:
+                        ax.set_xlabel("Step Budget (steps)", fontsize=8)
+                    ax.set_ylim(0, 102)
+                    ax.grid(True, linestyle="--", alpha=0.4)
+
+            handles = [legend_map[a] for a in all_algos if a in legend_map]
+            labels = [ALGO_LABELS.get(a, a) for a in all_algos if a in legend_map]
+            if handles:
+                ncol = min(len(handles), 3 if n_cols == 1 else 6)
+                fig.legend(handles, labels, loc="upper center", ncol=ncol, frameon=False, fontsize=8)
+                top_rect = 0.88 if len(handles) > ncol else 0.92
+            else:
+                top_rect = 0.96
+            fig.tight_layout(rect=(0.0, 0.0, 1.0, top_rect))
+            fig.savefig(conv_png, dpi=300)
+            fig.savefig(conv_svg)
+            plt.close(fig)
+
+            # 2. Mutation Score Boxplot
+            grouped = {}
+            algos_set = set()
+            for row in summary_rows:
+                algos_set.add(row["algo"])
+                grouped.setdefault((row["system"], row["algo"]), []).append(float(row["mutation_score"]))
+            algos = _ordered_algos(algos_set)
+
+            fig2, axes2 = plt.subplots(1, n_cols, figsize=(3.4 * n_cols, 3.0), squeeze=False, sharey=True)
+            for c_idx, sys_name in enumerate(systems):
+                ax = axes2[0][c_idx]
+                data = [grouped.get((sys_name, a), [0.0]) for a in algos]
+                bp = ax.boxplot(data, patch_artist=True)
+                ax.set_xticks(range(1, len(algos) + 1))
+                ax.set_xticklabels(
+                    [ALGO_LABELS.get(a, a) for a in algos],
+                    rotation=22,
+                    ha="right",
+                    fontsize=7,
+                )
+                for patch, algo in zip(bp["boxes"], algos):
+                    col = tuple(c / 255.0 for c in ALGO_COLORS.get(algo, (50, 50, 50)))
+                    patch.set_facecolor((*col, 0.35))
+                    patch.set_edgecolor(col)
+                ax.set_title(sys_name, fontsize=9, fontweight="bold")
+                if c_idx == 0:
+                    ax.set_ylabel("Mutation Score (%)", fontsize=8)
+                ax.set_xlabel("Test Generation Algorithm", fontsize=8)
+                ax.set_ylim(0, 105)
+                ax.grid(True, axis="y", linestyle="--", alpha=0.4)
+
+            fig2.tight_layout()
+            fig2.savefig(box_png, dpi=300)
+            fig2.savefig(box_svg)
+            plt.close(fig2)
     except ImportError:
         _render_convergence_fallback(systems, series, conv_png, conv_svg)
         _render_boxplot_fallback(systems, summary_rows, box_png, box_svg)
