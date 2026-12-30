@@ -1,6 +1,6 @@
 # AI-Based State Transition Test Generation (`state-test-gen`)
 
-Repository phục vụ thực nghiệm và bài báo nghiên cứu: **So sánh các phương pháp sinh ca kiểm thử dựa trên máy trạng thái (`Random Walk`, `Genetic Algorithm`, `Q-Learning`) và thuật toán lai ghép đề xuất `Q-GA` (_Q-Learning Guided Genetic Algorithm_)**.
+Repository phục vụ thực nghiệm và bài báo nghiên cứu (phiên bản **v2**): **So sánh các phương pháp sinh ca kiểm thử dựa trên máy trạng thái (`Random Walk`, `Pure GA`, `Q-Learning`), các biến thể bóc tách (`Q-GA-Seed`, `Q-GA-Mut`, `Q-GA-NoCross`), thuật toán lai ghép đề xuất `Q-GA` (_Q-Learning Guided Genetic Algorithm_) và phiên bản chuyển pha thích nghi `Q-GA-Adap`**.
 
 ---
 
@@ -21,17 +21,17 @@ state-test-gen/
 │   │   ├── random_walk.py  # [N3] Thuật toán cơ sở (Random Walk baseline)
 │   │   └── q_ga.py         # [N2, N3] Thuật toán lai ghép Q-GA & Ablation Study (RQ3)
 │   ├── sut.py              # [N4] Hệ thống thử nghiệm (SUT) chạy máy trạng thái & mutant
-│   ├── mutation.py         # [N4] Sinh mutant (4 toán tử) và tính mutation score
-│   └── run.py              # [N4] Runner chạy thực nghiệm 30 seeds, xuất CSV
-├── models/                 # [N1] Các mô hình máy trạng thái JSON (4 benchmark chính thức từ Automata Wiki và các mô hình test nội bộ)
+│   ├── mutation.py         # [N4] Sinh mutant (5 toán tử gồm change_output), fast product-BFS, Deep-MS
+│   └── run.py              # [N4] Runner chạy thực nghiệm 30 seeds, preset v2 & nén offline, xuất CSV
+├── models/                 # [N1] Các mô hình máy trạng thái JSON (7 benchmark chính thức từ Automata Wiki và các mô hình test nội bộ)
 ├── raw_dot/                # [N1] File nguồn Graphviz (.dot) tải từ Automata Wiki
 ├── scripts/                # [N1] Công cụ tiện ích
 │   └── dot_to_json.py      # [N1] Chuyển đổi .dot (Mealy/DFA) sang JSON chuẩn
-├── results/                # Kết quả thực nghiệm chính thức (convergence.csv, summary.csv, official_*, stats_summary.csv, mannwhitney_results.csv, plots/; seeds 101–130) và dữ liệu tinh chỉnh sơ bộ (pilot_*, tuning_n3_grid.csv; seeds 1–5)
+├── results/                # Kết quả v2 chính thức (v2_summary.csv 1.680 runs, v2_convergence.csv, v2_stats_summary.csv, v2_mannwhitney_results.csv, plots_v2/; seeds 101–130), kết quả v1 (720 runs), và dữ liệu tuning (seeds 1–5: tuning_n2_adap.csv, tuning_n3_ga_pm.csv)
 ├── analysis/               # [N4] Script phân tích thống kê (Mann-Whitney U) và vẽ biểu đồ
 │   ├── stats_demo.py       # [N4] Minh họa kiểm định thống kê 30 seeds & Mann-Whitney U
-│   └── analyze_results.py  # [N4] Phân tích tổng hợp CSV, kiểm định Mann-Whitney U + A12 và xuất 2 biểu đồ IEEE (300 DPI)
-├── paper/                  # Bản thảo cuối (paper_final_ieee.docx), bảng thuật ngữ (glossary.md), trích dẫn (references.bib)
+│   └── analyze_results.py  # [N4] Phân tích tổng hợp CSV, Holm-Bonferroni + A12, tương quan MS-TC và biểu đồ IEEE 300 DPI (bố cục 4+3)
+├── paper/                  # Bản thảo v2 (paper_final_ieee_v2.md), bản cũ v1 (paper_final_ieee.docx), glossary.md, references.bib
 │   ├── evaluation_protocol_n4.md  # [N4] Giao thức đánh giá SUT, Mutation & Thống kê
 │   └── drafts/                    # Các bản nháp thành phần rời & template cũ
 └── tests/                  # Kiểm thử tự động với pytest / unittest
@@ -57,11 +57,11 @@ python src/mutation.py
 # Chạy thực nghiệm end-to-end 1 lệnh (ví dụ 6 thuật toán trên login, 3 seeds, budget=300)
 python src/run.py --system login --algo all --seeds 1-3 --budget 300
 
-# Chạy toàn bộ 4 benchmark Automata Wiki x 6 thuật toán x 30 seeds (B=3000)
-python src/run.py --system official --algo all --seeds 1-30 --budget 3000
+# Chạy toàn bộ 7 benchmark v2 (B=3000 cho 13–21 states, B=10000 cho 37–66 states) x 8 cấu hình (seeds 101-130)
+python src/run.py --system official_v2 --algo all_v2 --seeds 101-130 --scale-budget --convergence-csv results/v2_convergence.csv --summary-csv results/v2_summary.csv
 
-# Phân tích CSV, chạy Mann-Whitney U (+ Vargha-Delaney A12) và xuất 2 biểu đồ 300 DPI vào results/plots/
-python analysis/analyze_results.py
+# Phân tích CSV v2, chạy Mann-Whitney U (+ Holm-Bonferroni m=672, A12), tương quan MS-TC và xuất 2 biểu đồ 300 DPI vào results/plots_v2/
+python analysis/analyze_results.py --convergence-csv results/v2_convergence.csv --summary-csv results/v2_summary.csv --stats-csv results/v2_stats_summary.csv --mannwhitney-csv results/v2_mannwhitney_results.csv --plots-dir results/plots_v2
 
 # Chạy demo thống kê 30 seeds & Mann-Whitney U
 python analysis/stats_demo.py
