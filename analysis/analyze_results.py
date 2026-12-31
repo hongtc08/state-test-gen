@@ -47,7 +47,7 @@ ALGO_LABELS: dict[str, str] = {
     "qlearn": "Q-Learning",
     "q_ga_seed": "Q-GA-Seed",
     "q_ga_mut": "Q-GA-Mut",
-    "q_ga_nocross": "Q-GA (no cross)",
+    "q_ga_nocross": "Q-GA-NoCross",
     "q_ga": "Q-GA",
     "q_ga_adap": "Q-GA-Adap",
 }

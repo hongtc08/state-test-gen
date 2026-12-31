@@ -134,13 +134,13 @@ Overall, pure GA and MOEA approaches on FSMs face three fundamental bottlenecks:
 
 ### C. Reinforcement Learning in Software Testing
 
-To introduce step-level learning signals into state-space exploration, numerous studies have leveraged model-free action-value learning via Q-Learning [14] and exploration--exploitation principles in Reinforcement Learning (RL) [13] to formulate software testing as a sequential decision-making process. In online model-based conformance testing, Veanes et al. [16] modeled the interaction between the tester and the system under test as a $1\frac{1}{2}$-player game (equivalent to an MDP), recording abstract transition frequencies on a test-trace graph to prioritize least-visited actions (Least Cost and Randomized Least Cost). However, this heuristic relies on local visit counts rather than long-horizon Bellman value propagation and depends heavily on manually supplied state abstractions.
+To introduce step-level learning signals into state-space exploration, numerous studies have leveraged model-free action-value learning via Q-Learning [14] and exploration–exploitation principles in Reinforcement Learning (RL) [13] to formulate software testing as a sequential decision-making process. In online model-based conformance testing, Veanes et al. [16] modeled the interaction between the tester and the system under test as a $1\frac{1}{2}$-player game (equivalent to an MDP), recording abstract transition frequencies on a test-trace graph to prioritize least-visited actions (Least Cost and Randomized Least Cost). However, this heuristic relies on local visit counts rather than long-horizon Bellman value propagation and depends heavily on manually supplied state abstractions.
 
 At the black-box system testing level for graphical user interfaces, Mariani et al. [17] proposed AutoBlackTest, pairing a Q-Learning agent ($\gamma = 0.9$, $\epsilon$-greedy) with a widget-difference reward function to achieve higher statement coverage and more compact test suites than the static two-phase tool GUITAR across four desktop applications. Similarly, K{\"o}ro{\u{g}}lu et al. [18] developed QBE, using Q-Learning to train transition prioritization matrices that improve activity coverage and crash detection in Android applications. Although these works demonstrate the promise of RL for automated state exploration, they predominantly target GUI event spaces rather than protocol-level deterministic FSMs under a tight fixed interaction budget. In particular, when standalone Q-Learning operates on FSMs with deep branches and reset traps, the depletion of one-time discovery rewards in the latter half of the budget can induce local looping and limit sequence-level recombination diversity.
 
 ### D. Research Gap and Positioning of Q-GA
 
-Existing hybrid RL--EA approaches differ substantially in target problem and integration level. Khadka and Tumer [8] combined evolutionary algorithms with policy gradients (ERL) for continuous control, while Zheng et al. [9] applied evolutionary deep reinforcement learning (Wuji) to online game testing with high neural-network training overhead. Within software testing, Bai et al. [19] fused RL and GA for offline test report optimization, whereas Esnaashari and Damia [10] embedded RL as a local-search operator inside a memetic GA to generate numerical test data for path coverage. Consequently, a clear research gap remains: there is no lightweight hybrid framework for online test sequence generation on deterministic FSMs under strict fixed budgets ($B \in \{3{,}000, 10{,}000\}$, $K = 20$) that directly exploits a tabular $Q(s, a)$ table with Optimistic Initial Values [13] across two coupled layers—Q-Seeding (fixed or adaptive handover via `Q-GA-Adap`) and Q-Guided Frontier Mutation with Dynamic Repair—to combine the step-level guidance of Q-Learning with the sequence-level search of GA toward improving transition coverage, transition-pair coverage, Mutation Score, and `Deep-MS`.
+Existing hybrid RL–EA approaches differ substantially in target problem and integration level. Khadka and Tumer [8] combined evolutionary algorithms with policy gradients (ERL) for continuous control, while Zheng et al. [9] applied evolutionary deep reinforcement learning (Wuji) to online game testing with high neural-network training overhead. Within software testing, Bai et al. [19] fused RL and GA for offline test report optimization, whereas Esnaashari and Damia [10] embedded RL as a local-search operator inside a memetic GA to generate numerical test data for path coverage. Consequently, a clear research gap remains: there is no lightweight hybrid framework for online test sequence generation on deterministic FSMs under strict fixed budgets ($B \in \{3{,}000, 10{,}000\}$, $K = 20$) that directly exploits a tabular $Q(s, a)$ table with Optimistic Initial Values [13] across two coupled layers—Q-Seeding (fixed or adaptive handover via `Q-GA-Adap`) and Q-Guided Frontier Mutation with Dynamic Repair—to combine the step-level guidance of Q-Learning with the sequence-level search of GA toward improving transition coverage, transition-pair coverage, Mutation Score, and `Deep-MS`.
 
 ---
 
@@ -148,7 +148,7 @@ Existing hybrid RL--EA approaches differ substantially in target problem and int
 
 ### A. Approximate MDP Formulation for FSM Exploration
 
-Consider a deterministic Mealy/FSM model $M = (S, s_0, I, O, \delta, \lambda)$ accessed via grey-box transition validity ($\delta$) and a black-box Mealy output oracle under a fixed global interaction budget $B \in \{3{,}000, 10{,}000\}$ steps ($B = 3{,}000$ for the four 13--21-state benchmarks and $B = 10{,}000$ for the three 37--66-state benchmarks) and a per-episode horizon of $K = 20$ steps, where $E = \{(s, a, \delta(s, a)) \mid (s, a) \in \operatorname{dom}(\delta)\}$ denotes the set of valid transitions. At each step $t \in \{0, 1, \dots, K-1\}$ of an episode, the agent observes the current state $s_t \in S$, queries the valid input set $A(s_t) = \{a \in I \mid (s_t, a) \in \operatorname{dom}(\delta)\}$, executes an action $a_t \in A(s_t)$, and receives the next state $s_{t+1} = \delta(s_t, a_t)$ along with a scalar reward $r_t \in \mathbb{R}$. An episode terminates upon reaching $K$ steps, entering a terminal (sink) state ($A(s_{t+1}) = \emptyset$), or exhausting the global step budget ($\text{total\_steps} = B$), whereas resetting the environment to $s_0$ between episodes incurs zero interaction cost.
+Consider a deterministic Mealy/FSM model $M = (S, s_0, I, O, \delta, \lambda)$ accessed via grey-box transition validity ($\delta$) and a black-box Mealy output oracle under a fixed global interaction budget $B \in \{3{,}000, 10{,}000\}$ steps ($B = 3{,}000$ for the four 13–21-state benchmarks and $B = 10{,}000$ for the three 37–66-state benchmarks) and a per-episode horizon of $K = 20$ steps, where $E = \{(s, a, \delta(s, a)) \mid (s, a) \in \operatorname{dom}(\delta)\}$ denotes the set of valid transitions. At each step $t \in \{0, 1, \dots, K-1\}$ of an episode, the agent observes the current state $s_t \in S$, queries the valid input set $A(s_t) = \{a \in I \mid (s_t, a) \in \operatorname{dom}(\delta)\}$, executes an action $a_t \in A(s_t)$, and receives the next state $s_{t+1} = \delta(s_t, a_t)$ along with a scalar reward $r_t \in \mathbb{R}$. An episode terminates upon reaching $K$ steps, entering a terminal (sink) state ($A(s_{t+1}) = \emptyset$), or exhausting the global step budget ($\text{total\_steps} = B$), whereas resetting the environment to $s_0$ between episodes incurs zero interaction cost.
 
 Because test generation seeks to maximize cumulative structural coverage across the entire run, the immediate reward $r_t$ depends on the global history of previously visited transitions and consecutive transition pairs ($E_{\text{vis}}, P_{\text{vis}}$), which is not encoded directly in $s_t$. Augmenting the state space with the subset of visited elements to restore strict Markovian dynamics would induce an exponential state blow-up of $\mathcal{O}(|S| \cdot 2^{|E|})$. Defining the action-value table $Q: S \times I \to \mathbb{R}$ directly over the FSM states $S$ therefore serves as a pragmatic Markov Decision Process (MDP) approximation [13] that keeps space complexity at $\mathcal{O}(|E|)$ while providing responsive step-level guidance across the protocol graph.
 
@@ -163,7 +163,7 @@ To jointly drive Transition Coverage ($\text{TC}$) and Transition-Pair Coverage 
 
 Crucially, this exploration reward is **depleting**: positive discovery bonuses ($+1.0$ or $+0.5$) are granted only once per element, after which subsequent traversals incur $-0.05$. Under standard zero initialization $Q_0(s, a) = 0.0$ with a conservative learning rate (e.g., $\alpha = 0.1$), a newly traversed transition acquires a positive estimate ($Q(s, a) > 0.0$) that exceeds all untried actions ($0.0$) at the same state, creating a **stale positive Q-value trap**: greedy exploitation repeatedly re-selects known edges—and if the target state $s_{t+1}$ already carries downstream value $V(s_{t+1}) > 0.05 / \gamma \approx 0.056$, the Bellman target $-0.05 + \gamma V(s_{t+1})$ remains strictly positive, preventing $Q(s, a)$ from ever dropping below $0.0$ under greedy selection.
 
-To eliminate this pathology, we adopt **Optimistic Initial Values** [13] by initializing all valid state--action pairs $(s, a) \in S \times A(s)$ to $Q_0(s, a) = q_{\text{init}} = 2.0$ (strictly above the maximum immediate reward $+1.0$), paired with learning rate $\alpha = 0.5$ and discount factor $\gamma = 0.9$. Once an edge's one-time discovery bonus is exhausted, its Bellman target against an unexplored frontier state ($V(s_{t+1}) = 2.0$) drops to $-0.05 + 0.9 \times 2.0 = 1.75 < 2.0$, pulling $Q(s, a)$ below the optimistic ceiling of untried actions within just two revisits.
+To eliminate this pathology, we adopt **Optimistic Initial Values** [13] by initializing all valid state–action pairs $(s, a) \in S \times A(s)$ to $Q_0(s, a) = q_{\text{init}} = 2.0$ (strictly above the maximum immediate reward $+1.0$), paired with learning rate $\alpha = 0.5$ and discount factor $\gamma = 0.9$. Once an edge's one-time discovery bonus is exhausted, its Bellman target against an unexplored frontier state ($V(s_{t+1}) = 2.0$) drops to $-0.05 + 0.9 \times 2.0 = 1.75 < 2.0$, pulling $Q(s, a)$ below the optimistic ceiling of untried actions within just two revisits.
 
 **Worked Example:** Suppose initial state $s_0$ has two valid actions $A(s_0) = \{a_1, a_2\}$, where $\delta(s_0, a_1) = s_1$ ($s_1 \neq s_0$, retaining at least one untried outgoing action so $V(s_1) = 2.0$) while $a_2$ remains untried at $Q_0(s_0, a_2) = 2.0$:
 1. *First traversal (discovery, $r = +1.0$):* Tie-breaking at $t = 0$ selects $a_1$, discovering $\tau_1 = (s_0, a_1, s_1) \notin E_{\text{vis}}$. With Bellman target $1.0 + 0.9 \times 2.0 = 2.80$ and $\alpha = 0.5$, the action value updates from $Q_0(s_0, a_1) = 2.0$ to $Q_1(s_0, a_1) = 2.0 + 0.5 \times (2.80 - 2.0) = 2.40$.
@@ -183,7 +183,6 @@ At each non-terminal state $s_t$ ($A(s_t) \neq \emptyset$), actions are chosen u
 ---
 
 ### D. Algorithm 1 and Fixed-Ratio Phase 1 (Q-Seeding) Handover
-
 ```text
 Algorithm 1: Tabular Q-Learning with Optimistic Initialization (Standalone, Q-Seeding, & Adaptive Handover)
 --------------------------------------------------------------------------------
@@ -267,13 +266,12 @@ At the end of each episode once Phase 1 has executed at least $B_{1,\min}$ steps
 $$\theta_{\text{eff}} = \begin{cases} 0.5 \cdot \theta_d, & \text{if } r_{\text{reset}} \ge \theta_{\text{reset}} \\ \theta_d, & \text{otherwise} \end{cases}$$
 Whenever $d_W < \theta_{\text{eff}}$, an episode-level patience counter increments (`low_disc_streak += 1`); otherwise it resets to zero. Once `low_disc_streak` reaches `patience_episodes` ($P_{\text{pat}}$) consecutive episodes—or Phase 1 reaches its upper cap $B_{1,\max}$—Phase 1 terminates immediately and hands over $(Q, \mathcal{E}_{\text{raw}})$ to Phase 2 with the full remaining budget $B_2 = B - B_1^{\text{actual}}$.
 
-**Disjoint Hyperparameter Tuning (`T1`).** Six candidate handover configurations (`T1`--`T6`) were evaluated strictly on the disjoint tuning seeds `1--5` across all seven v2 benchmarks ($210$ runs, logged in `results/tuning_n2_adap.csv`) before locking official evaluation on seeds `101--130` [12]. Configuration **`T1`** ($W = 200$, $[\rho_{\min}, \rho_{\max}] = [0.20, 0.80]$, $\theta_d = 0.085$, $P_{\text{pat}} = 2$, $\theta_{\text{reset}} = 0.02$) achieved the highest seven-benchmark mean Transition Coverage (`72.10%`) and Norm. AUC-TC (`42.59%`) with an overall mean realized Phase 1 share of $\bar{\rho} = 0.5335$. Crucially, `T1` automatically separated protocol regimes without model-specific tuning: handing over early on `GnuTLS` ($\bar{\rho} = 0.2787$), `BitVise2` ($\bar{\rho} = 0.2824$), and `OpenSSH-8.8p1` ($\bar{\rho} = 0.2884$), while extending Phase 1 on reset-rich `ActiveMQ` ($\bar{\rho} = 0.8000$) and open-branching `TCP_Linux_Server` ($\bar{\rho} = 0.7212$).
+**Disjoint Hyperparameter Tuning (`T1`).** Six candidate handover configurations (`T1`–`T6`) were evaluated strictly on the disjoint tuning seeds `1–5` across all seven v2 benchmarks ($210$ runs, logged in `results/tuning_n2_adap.csv`) before locking official evaluation on seeds `101–130` [12]. Configuration **`T1`** ($W = 200$, $[\rho_{\min}, \rho_{\max}] = [0.20, 0.80]$, $\theta_d = 0.085$, $P_{\text{pat}} = 2$, $\theta_{\text{reset}} = 0.02$) achieved the highest seven-benchmark mean Transition Coverage (`72.10%`) and Norm. AUC-TC (`42.59%`) with an overall mean realized Phase 1 share of $\bar{\rho} = 0.5335$. Crucially, `T1` automatically separated protocol regimes without model-specific tuning: handing over early on `GnuTLS` ($\bar{\rho} = 0.2787$), `BitVise2` ($\bar{\rho} = 0.2824$), and `OpenSSH-8.8p1` ($\bar{\rho} = 0.2884$), while extending Phase 1 on reset-rich `ActiveMQ` ($\bar{\rho} = 0.8000$) and open-branching `TCP_Linux_Server` ($\bar{\rho} = 0.7212$).
 
 ---
 
 ### F. Individual Encoding and Population Initialization (GA & Q-Seeding)
 
-Consider a deterministic Mealy/FSM model $M = (S, s_0, I, O, \delta, \lambda)$, where $S$ is a finite set of states, $s_0 \in S$ is the initial state, $I$ is a finite set of input events, $O$ is a finite set of observable outputs, $\delta: S \times I \rightharpoonup S$ is the deterministic partial transition function, $\lambda: S \times I \rightharpoonup O$ is the output function, and $E = \{(s, a, \delta(s, a)) \mid (s, a) \in \operatorname{dom}(\delta)\}$ is the set of valid transitions. At each state $s \in S$, the set of valid input events is $A(s) = \{a \in I \mid (s, a) \in \operatorname{dom}(\delta)\}$. A state $s$ with $A(s) = \emptyset$ is a terminal (sink) state.
 
 #### Individual Encoding
 In the evolutionary search space of the Genetic Algorithm (GA), each individual represents a valid test case as a triple:
@@ -330,7 +328,7 @@ Because discovery rewards ($+1.0, +0.5$) are granted only once per transition or
 $$F_{\text{struct}}(x) = 0.2 \cdot |U(x)|$$
 
 #### Test Suite Collection and Strict Budget Control
-Every completed episode is automatically added (deduplicated) to the test suite $T$ if and only if it contributes at least one new transition or transition pair ($D(x) \ge 1$). All algorithms share a hard global budget cap of $\text{total\_steps} \le B$ ($B = 3{,}000$ for the four 13--21-state benchmarks and $B = 10{,}000$ for the three 37--66-state benchmarks); environment resets and static simulations on $\delta$ do not increment $\text{total\_steps}$.
+Every completed episode is automatically added (deduplicated) to the test suite $T$ if and only if it contributes at least one new transition or transition pair ($D(x) \ge 1$). All algorithms share a hard global budget cap of $\text{total\_steps} \le B$ ($B = 3{,}000$ for the four 13–21-state benchmarks and $B = 10{,}000$ for the three 37–66-state benchmarks); environment resets and static simulations on $\delta$ do not increment $\text{total\_steps}$.
 
 ---
 
@@ -355,7 +353,6 @@ At each generation $g$, the next population $P_{g+1}$ of size $N = 12$ is constr
 **Technical Rationale:** Under Optimistic Initial Values ($q_{\text{init}} = 2.0$, $\alpha = 0.5$) [13], unvisited transitions remain at $2.0$, whereas repeated transitions and reset traps quickly decay below $2.0$ once their one-time discovery reward is exhausted. Selecting the mutation point at the highest-potential frontier state prevents wasting steps replaying saturated prefixes and directs branching immediately toward unexplored regions, while $\epsilon_{\text{rep}}$-greedy Dynamic Repair ($\epsilon_{\text{rep}} = 0.2$) preserves suffix diversity.
 
 #### Algorithm 2: Q-Learning Guided Genetic Algorithm (Q-GA)
-
 ```text
 Algorithm 2: Q-Learning Guided Genetic Algorithm (Q-GA)
 --------------------------------------------------------------------------------
@@ -363,60 +360,67 @@ Input : Deterministic FSM M = (S, s0, I, O, delta, lambda) with budget B,
         max episode length K, seeding ratio rho, population size N,
         tournament size k_tour, crossover rate p_c, mutation rate p_m,
         elite size N_e, Q-learning params (alpha, gamma, epsilon, q_init),
-        ablation flags (use_q_seeding, use_q_mutation).
+        ablation flags (use_q_seeding, use_q_mutation, adaptive_handover),
+        optional T1 adaptive params (rho_min=0.20, rho_max=0.80, W=200, theta_d=0.085, P_pat=2, theta_reset=0.02).
 Output: Automatically collected test suite T.
 
  1: B_avail <- B - total_steps
  2: if use_q_seeding = True then
- 3:     B_1 <- min(B_avail, max(1, floor(rho * B_avail)))
- 4:     (Q, E_raw) <- RunPhase1_QLearning(M, B_1, alpha, gamma, epsilon, q_init) // Algorithm 1
- 5:     E_seed <- SelectTopRanked(E_raw U NewSuiteCases, N)                      // by (|U|, R_ep, |a|)
- 6:     P <- { ReconstructStatic(seq, delta) : seq in E_seed }                   // 0 env steps
- 7: else
- 8:     P <- empty list
- 9:     Q <- empty table if use_q_mutation = True else None
-10: end if
-11: if use_q_mutation = False then
-12:     Q <- None                                                                // isolate Q-GA-Seed
-13: end if
-14: while |P| < N and total_steps < B do                                         // fill remaining slots
-15:     x <- EvaluateAndRepair(empty_seq, M, Q, use_q_mutation, alpha, gamma, q_init)
-16:     P <- P U {x}
-17: end while
-18: while total_steps < B and |P| > 0 do
-19:     Sort P in descending order of F(x)
-20:     P_next <- { (e.a, e.s, 0.2 * |U(e)|) : e in P[0 : N_e] }                 // Elitism (0 steps)
-21:     while |P_next| < N and total_steps < B do
-22:         p1 <- TournamentSelection(P, k_tour)
-23:         p2 <- TournamentSelection(P, k_tour)
-24:         if |p1.a| >= 2 and |p2.a| >= 2 and rand() < p_c then
-25:             c <- UniformInt(1, min(|p1.a|, |p2.a|) - 1)
-26:             a_raw <- (p1.a[0:c] || p2.a[c:])[0:K]
-27:         else
-28:             a_raw <- Copy(p1.a)
-29:         end if
-30:         (a_child, s_ref) <- TraceValidPrefix(a_raw, delta)                   // 0 env steps
-31:         if |a_child| > 0 and rand() < p_m then
-32:             if use_q_mutation = True and Q != None then
-33:                 i <- UniformChoice(argmax_{0 <= t < |a_child|} max_{a in A'(s_ref[t])} Q(s_ref[t], a))
-34:                 s <- s_ref[i]
-35:                 A_cand <- (A(s) \ {a_child[i]}) if |A(s)| > 1 else A(s)
-36:                 a_new <- UniformChoice(argmax_{a in A_cand} Q(s, a))         // Q-Guided Frontier Mutation
-37:             else
-38:                 i <- UniformInt(0, |a_child| - 1)
-39:                 s <- s_ref[i]
-40:                 A_cand <- (A(s) \ {a_child[i]}) if |A(s)| > 1 else A(s)
-41:                 a_new <- UniformChoice(A_cand)
-42:             end if
-43:             a_child <- a_child[0:i] || (a_new)                               // truncate suffix
-44:         end if
-45:         if total_steps >= B then break
-46:         x_child <- EvaluateAndRepair(a_child, M, Q, use_q_mutation, alpha, gamma, q_init)
-47:         P_next <- P_next U {x_child}
-48:     end while
-49:     P <- P_next
-50: end while
-51: return T
+ 3:     if adaptive_handover = True then                                       // Q-GA-Adap (T1)
+ 4:         B_1_min <- min(B_avail, max(1, floor(rho_min * B_avail)))
+ 5:         B_1_max <- min(B_avail, max(B_1_min, floor(rho_max * B_avail)))
+ 6:         (Q, E_raw) <- RunPhase1_QLearning(M, B_1_max, ..., adaptive_handover=True, B_min=B_1_min, W, theta_d, P_pat, theta_reset)
+ 7:     else                                                                   // fixed-ratio Q-GA
+ 8:         B_1 <- min(B_avail, max(1, floor(rho * B_avail)))
+ 9:         (Q, E_raw) <- RunPhase1_QLearning(M, B_1, alpha, gamma, epsilon, q_init) // Algorithm 1
+10:     end if
+11:     E_seed <- SelectTopRanked(E_raw U NewSuiteCases, N)                    // by (|U|, R_ep, |a|)
+12:     P <- { ReconstructStatic(seq, delta) : seq in E_seed }                 // 0 env steps
+13: else
+14:     P <- empty list
+15:     Q <- empty table if use_q_mutation = True else None
+16: end if
+17: if use_q_mutation = False then
+18:     Q <- None                                                                // isolate Q-GA-Seed
+19: end if
+20: while |P| < N and total_steps < B do                                         // fill remaining slots
+21:     x <- EvaluateAndRepair(empty_seq, M, Q, use_q_mutation, alpha, gamma, q_init)
+22:     P <- P U {x}
+23: end while
+24: while total_steps < B and |P| > 0 do
+25:     Sort P in descending order of F(x)
+26:     P_next <- { (e.a, e.s, 0.2 * |U(e)|) : e in P[0 : N_e] }                 // Elitism (0 steps)
+27:     while |P_next| < N and total_steps < B do
+28:         p1 <- TournamentSelection(P, k_tour)
+29:         p2 <- TournamentSelection(P, k_tour)
+30:         if |p1.a| >= 2 and |p2.a| >= 2 and rand() < p_c then
+31:             c <- UniformInt(1, min(|p1.a|, |p2.a|) - 1)
+32:             a_raw <- (p1.a[0:c] || p2.a[c:])[0:K]
+33:         else
+34:             a_raw <- Copy(p1.a)
+35:         end if
+36:         (a_child, s_ref) <- TraceValidPrefix(a_raw, delta)                   // 0 env steps
+37:         if |a_child| > 0 and rand() < p_m then
+38:             if use_q_mutation = True and Q != None then
+39:                 i <- UniformChoice(argmax_{0 <= t < |a_child|} max_{a in A'(s_ref[t])} Q(s_ref[t], a))
+40:                 s <- s_ref[i]
+41:                 A_cand <- (A(s) \ {a_child[i]}) if |A(s)| > 1 else A(s)
+42:                 a_new <- UniformChoice(argmax_{a in A_cand} Q(s, a))         // Q-Guided Frontier Mutation
+43:             else
+44:                 i <- UniformInt(0, |a_child| - 1)
+45:                 s <- s_ref[i]
+46:                 A_cand <- (A(s) \ {a_child[i]}) if |A(s)| > 1 else A(s)
+47:                 a_new <- UniformChoice(A_cand)
+48:             end if
+49:             a_child <- a_child[0:i] || (a_new)                               // truncate suffix
+50:         end if
+51:         if total_steps >= B then break
+52:         x_child <- EvaluateAndRepair(a_child, M, Q, use_q_mutation, alpha, gamma, q_init)
+53:         P_next <- P_next U {x_child}
+54:     end while
+55:     P <- P_next
+56: end while
+57: return T
 --------------------------------------------------------------------------------
 Note: Inside EvaluateAndRepair(a_cand, ...), each step t in [0, K-1] preserves
 a_cand[t] if valid at s_t, else applies Dynamic Repair (eps_rep=0.2 greedy on Q
@@ -433,21 +437,21 @@ To isolate the individual contribution and synergy of Q-Seeding (Phase 1), Q-Gui
 
 **TABLE II: Eight-Configuration Experimental and Ablation Design (RQ1–RQ3)**
 
-| Configuration | Budget Allocation | Phase 1: Q-Seeding | Phase 2: Crossover ($p_c$) | Phase 2: Q-Guided Frontier Mutation | Online Q-Update (Phase 2) | Role in RQ1--RQ3 |
+| Configuration | Budget Allocation | Phase 1: Q-Seeding | Phase 2: Crossover ($p_c$) | Phase 2: Q-Guided Frontier Mutation | Online Q-Update (Phase 2) | Role in RQ1–RQ3 |
 |---|---|---|---|---|---|---|
 | **Random Walk** | 100% Random Walk | No | N/A | No | No | Random baseline (RQ1, RQ2) |
-| **Pure GA** | 100% Pure GA ($p_m = 1.0$) | No | Yes ($0.8$) | No | No | Evolutionary baseline (RQ1--RQ3) |
-| **Q-Learning** | 100% Q-Learning | N/A | N/A | N/A (100% RL) | N/A | RL baseline (RQ1--RQ3) |
+| **Pure GA** | 100% Pure GA ($p_m = 1.0$) | No | Yes ($0.8$) | No | No | Evolutionary baseline (RQ1–RQ3) |
+| **Q-Learning** | 100% Q-Learning | N/A | N/A | N/A (100% RL) | N/A | RL baseline (RQ1–RQ3) |
 | **Q-GA-Seed** | 50% Phase 1 + 50% Phase 2 | **Yes** | Yes ($0.8$) | No (`q_table=None`) | No | Ablation 1: isolates Q-Seeding (RQ3) |
 | **Q-GA-Mut** | 0% Phase 1 + 100% Phase 2 | No | Yes ($0.8$) | **Yes** (from empty $Q$) | **Yes** | Ablation 2: isolates Q-Guided Frontier Mutation (RQ3) |
 | **Q-GA-NoCross** | 50% Phase 1 + 50% Phase 2 | **Yes** | **No ($0.0$)** | **Yes** (from Phase 1 $Q$) | **Yes** | Ablation 3: isolates Single-Point Crossover vs. Frontier Mutation (RQ3) |
-| **Q-GA** | 50% Phase 1 + 50% Phase 2 | **Yes** | Yes ($0.8$) | **Yes** (from Phase 1 $Q$) | **Yes** | Full fixed-ratio hybrid method (RQ1--RQ3) |
+| **Q-GA** | 50% Phase 1 + 50% Phase 2 | **Yes** | Yes ($0.8$) | **Yes** (from Phase 1 $Q$) | **Yes** | Full fixed-ratio hybrid method (RQ1–RQ3) |
 | **Q-GA-Adap** | Adaptive Phase 1 ($[\rho_{\min}, \rho_{\max}] = [0.20, 0.80]$, $W = 200$, $d_W$, $r_{\text{reset}}$, `T1`) + Phase 2 | **Yes** (adaptive) | Yes ($0.8$) | **Yes** (from Phase 1 $Q$) | **Yes** | Adaptive handover hybrid variant (v2) |
 
-Across all seven Automata Wiki protocol benchmarks (13--66 states, 1,680 independent runs over 30 random seeds `101--130`, strictly disjoint from the `1--5` tuning seeds [12]), statistical significance is evaluated using the two-sided Mann--Whitney U test ($\alpha = 0.05$) with global Holm--Bonferroni correction across $m = 672$ primary hypothesis tests ($m = 168$ auxiliary tests for `ms_change_output` and `steps_to_max_cov`) and Vargha--Delaney $\hat{A}_{12}$ effect sizes, including `Deep-MS` (`min_depth_to_kill >= 5`).
+Across all seven Automata Wiki protocol benchmarks (13–66 states, 1,680 independent runs over 30 random seeds `101–130`, strictly disjoint from the `1–5` tuning seeds [12]), statistical significance is evaluated using the two-sided Mann–Whitney U test ($\alpha = 0.05$) with global Holm–Bonferroni correction across $m = 672$ primary hypothesis tests ($m = 168$ auxiliary tests for `ms_change_output` and `steps_to_max_cov`) and Vargha–Delaney $\hat{A}_{12}$ effect sizes, including `Deep-MS` (`min_depth_to_kill >= 5`).
 
 #### Independent Mutation-Rate Validation for Pure GA (`ga_tuned`)
-To address potential hyperparameter-fairness concerns that locking $p_m = 1.0$ could handicap the standalone `Pure GA` baseline, we conducted an independent grid search over $p_m \in \{0.1, 0.2, 0.3, 0.5, 0.8, 1.0\}$ strictly on the disjoint tuning seeds `1--5` across all seven v2 benchmarks ($210$ runs, recorded in `results/tuning_n3_ga_pm.csv`):
+To address potential hyperparameter-fairness concerns that locking $p_m = 1.0$ could handicap the standalone `Pure GA` baseline, we conducted an independent grid search over $p_m \in \{0.1, 0.2, 0.3, 0.5, 0.8, 1.0\}$ strictly on the disjoint tuning seeds `1–5` across all seven v2 benchmarks ($210$ runs, recorded in `results/tuning_n3_ga_pm.csv`):
 
 **TABLE III: Independent Pure GA Mutation-Rate Validation (`ga_tuned`, Disjoint Seeds `1–5`, 210 Runs)**
 
@@ -478,13 +482,13 @@ This procedure guarantees $|T_{\text{comp}}| \le |T|$ while preserving **100%** 
 
 | Symbol | Parameter Description | Locked Value | Configuration Basis |
 |---|---|---|---|
-| $B$ | Maximum interaction step budget | 3,000 (13--21 states) / 10,000 (37--66 states) | Fixed per benchmark scale |
+| $B$ | Maximum interaction step budget | 3,000 (13–21 states) / 10,000 (37–66 states) | Fixed per benchmark scale |
 | $K$ | Maximum test case / episode length | 20 steps | Fixed across all experiments |
-| $\rho$ | Phase 1 Q-Seeding budget ratio | 0.5 (`Q-GA`) / $[\rho_{\min}, \rho_{\max}] = [0.20, 0.80]$ (`Q-GA-Adap`, $W = 200$, $d_W < 0.085$, $r_{\text{reset}} \ge 0.02$, `T1`) | Tuned on disjoint seeds `1--5` |
-| $N$ | GA population size | 12 individuals | Tuned on disjoint seeds `1--5` |
+| $\rho$ | Phase 1 Q-Seeding budget ratio | 0.5 (`Q-GA`) / $[\rho_{\min}, \rho_{\max}] = [0.20, 0.80]$ (`Q-GA-Adap`, $W = 200$, $d_W < 0.085$, $r_{\text{reset}} \ge 0.02$, `T1`) | Tuned on disjoint seeds `1–5` |
+| $N$ | GA population size | 12 individuals | Tuned on disjoint seeds `1–5` |
 | $k_{\text{tour}}$ | Tournament selection size | 3 individuals | Standard GA setting |
 | $p_c$ | Single-point crossover rate | 0.8 (`0.0` in `Q-GA-NoCross`) | Standard GA setting / Ablation 3 |
-| $p_m$ | Individual-level mutation rate | 1.0 (validated for `Pure GA` too) | Tuned on disjoint seeds `1--5` [6] |
+| $p_m$ | Individual-level mutation rate | 1.0 (validated for `Pure GA` too) | Tuned on disjoint seeds `1–5` [6] |
 | $N_e$ | Elitism size | 2 individuals | Standard GA setting |
 | $\alpha, \gamma, \epsilon, q_{\text{init}}$ | Q-Learning rate, discount, exploration, optimistic init | 0.5, 0.9, 0.2, 2.0 | Synchronized with Q-Learning [13] |
 | $\epsilon_{\text{rep}}$ | Exploration rate in Q-guided Dynamic Repair | 0.2 | Synchronized with Phase 1 $\epsilon$ |
@@ -709,7 +713,7 @@ Two instructive patterns emerge on the remaining benchmarks. On shallow, reset-r
 **Five-operator MS and Deep-MS.** Under the expanded 5-operator mutant suite (3,120 to 69,498 valid mutants), Q-GA and Q-GA-Adap significantly outperform Random Walk and Pure GA in both overall MS and Deep-MS on 6/7 benchmarks ($p_{\text{adj}} < 0.001$, $\hat{A}_{12} \in [0.990, 1.000]$). The separation is sharpest on **Deep-MS (`min_depth >= 5`)**:
 - On **GnuTLS**, Q-GA-Adap and Q-GA kill **61.03%** and **58.01%** of deep mutants versus **22.74%** for Q-Learning (**2.68$\times$ / 2.55$\times$**), **0.64%** for Random Walk, and **0.45%** for Pure GA ($p_{\text{adj}} < 0.001$, $\hat{A}_{12} = 1.000$).
 - On **Dropbear**, Q-GA reaches **33.36%** Deep-MS versus **26.01%** for Q-Learning (+7.35 pp, $p_{\text{adj}} < 0.001$), **1.71%** for Pure GA, and **0.67%** for Random Walk.
-- On **BitVise2** (61,716 deep mutants), Q-GA and Q-GA-Adap attain **36.46%** and **36.42%** Deep-MS versus **31.47%** for Q-Learning (+4.98 / +4.95 pp, $p_{\text{adj}} \le 0.001$), **3.87%** for Pure GA (**9.4$\times$**), and **1.53%** for Random Walk (**23.8$\times$**).
+- On **BitVise2** (61,716 deep mutants), Q-GA and Q-GA-Adap attain **36.46%** and **36.42%** Deep-MS versus **31.47%** for Q-Learning (+4.98 / +4.95 pp, $p_{\text{adj}} < 0.001$ for Q-GA and $p_{\text{adj}} = 0.001$ for Q-GA-Adap), **3.87%** for Pure GA (**9.4$\times$**), and **1.53%** for Random Walk (**23.8$\times$**).
 
 **MS–TC Correlation Analysis.** Across `n = 56` group means (`n = 1,680` runs):
 - Overall 5-operator `mutation_score` vs. TC: Pearson **$r = 0.9974$** (`0.9972`), Spearman **$\rho = 0.9959$** (`0.9963`).
@@ -727,11 +731,11 @@ Two instructive patterns emerge on the remaining benchmarks. On shallow, reset-r
 
 **Seeding vs. Frontier Mutation.** Across the six deep/large protocols, **Q-GA-Mut** outperforms **Pure GA** significantly, confirming that Q-Guided Frontier Mutation is the primary driver of deep-branch exploration (even leading full-budget **GnuTLS** at **81.50%** TC / **65.81%** Deep-MS). Conversely, **Q-GA-Seed** prevents cold-start degradation on reset-rich **ActiveMQ** (93.21% vs. 81.79% for Q-GA-Mut) and boosts full **Q-GA** significantly above both single-component ablations on **Dropbear** ($p_{\text{adj}} < 0.001$, $\hat{A}_{12} \in [0.858, 1.000]$) and **OpenSSH** ($p_{\text{adj}} < 0.001$, $\hat{A}_{12} \in [0.857, 0.984]$).
 
-**Single-Point Crossover (`Q-GA` vs. `Q-GA-NoCross`).** Full **Q-GA** (`p_c = 0.8`) achieves higher mean TC, TPC, AUC-TC, MS, and Deep-MS than **Q-GA-NoCross** (`p_c = 0.0`) on **all 7/7 benchmarks** (`+0.37` to `+1.76` pp TC; `+0.08` to `+3.45` pp Deep-MS; `+0.11` to `+2.29` pp TPC). After strict global Holm–Bonferroni correction ($m = 672$), the **TPC** advantage is statistically significant on **ActiveMQ** ($p_{\text{adj}} < 0.001$, $\hat{A}_{12} = 0.849$), **OpenSSH-8.8p1** ($p_{\text{adj}} = 0.009$, $\hat{A}_{12} = 0.808$), and **BitVise2** ($p_{\text{adj}} < 0.001$, $\hat{A}_{12} = 0.862$), whereas TC, MS, and Deep-MS gains show consistent positive effect sizes ($\hat{A}_{12} \in [0.491, 0.656]$) without crossing $p_{\text{adj}} < 0.05$.
+**Single-Point Crossover (`Q-GA` vs. `Q-GA-NoCross`).** Full **Q-GA** (`p_c = 0.8`) achieves higher mean TC, TPC, AUC-TC, MS, and Deep-MS than **Q-GA-NoCross** (`p_c = 0.0`) on **all 7/7 benchmarks** (`+0.37` to `+1.76` pp TC; `+0.08` to `+3.45` pp Deep-MS; `+0.10` to `+2.81` pp TPC). After strict global Holm–Bonferroni correction ($m = 672$), the **TPC** advantage is statistically significant on **ActiveMQ** ($p_{\text{adj}} < 0.001$, $\hat{A}_{12} = 0.849$), **OpenSSH-8.8p1** ($p_{\text{adj}} = 0.009$, $\hat{A}_{12} = 0.808$), and **BitVise2** ($p_{\text{adj}} < 0.001$, $\hat{A}_{12} = 0.862$), whereas TC, MS, and Deep-MS gains show consistent positive effect sizes ($\hat{A}_{12} \in [0.491, 0.656]$) without crossing $p_{\text{adj}} < 0.05$.
 
-**Fixed vs. Adaptive Handover (`Q-GA-Adap` vs. `Q-GA`).** On **ActiveMQ**, `Q-GA-Adap` significantly surpasses fixed-ratio `Q-GA` in TC (`+3.39` pp, $p_{\text{adj}} = 0.002$), TPC (`+4.83` pp, $p_{\text{adj}} < 0.001$), MS (`+3.52` pp, $p_{\text{adj}} < 0.001$), and Deep-MS (`+6.34` pp, $p_{\text{adj}} = 0.036$). On **TCP_Linux_Server**, it significantly lifts TPC (`+2.30` pp, $p_{\text{adj}} < 0.001$), MS (`+3.76` pp, $p_{\text{adj}} = 0.008$), and Deep-MS (`+4.14` pp, $p_{\text{adj}} = 0.009$). On **GnuTLS**, it lifts TPC ($p_{\text{adj}} = 0.025$) and AUC-TC ($p_{\text{adj}} = 0.002$), while remaining statistically indistinguishable from `Q-GA` on **TCP_Win8**, **Dropbear**, **OpenSSH**, and **BitVise2**.
+**Fixed vs. Adaptive Handover (`Q-GA-Adap` vs. `Q-GA`).** On **ActiveMQ**, `Q-GA-Adap` significantly surpasses fixed-ratio `Q-GA` in TC (`+3.39` pp, $p_{\text{adj}} = 0.002$), TPC (`+4.83` pp, $p_{\text{adj}} < 0.001$), MS (`+3.53` pp, $p_{\text{adj}} < 0.001$), and Deep-MS (`+6.34` pp, $p_{\text{adj}} = 0.036$). On **TCP_Linux_Server**, it significantly lifts TPC (`+2.30` pp, $p_{\text{adj}} < 0.001$), MS (`+3.77` pp, $p_{\text{adj}} = 0.008$), and Deep-MS (`+4.14` pp, $p_{\text{adj}} = 0.009$). On **GnuTLS**, it lifts TPC ($p_{\text{adj}} = 0.025$) and AUC-TC ($p_{\text{adj}} = 0.002$), while remaining statistically indistinguishable from `Q-GA` on **TCP_Win8**, **Dropbear**, **OpenSSH**, and **BitVise2**.
 
-**Summary for RQ3:** Q-Guided Frontier Mutation drives deep exploration, Q-Seeding prevents cold-start loss and synergizes across phases on deep protocols, Single-Point Crossover consistently benefits **TPC** (+0.11 to +2.29 pp, significant on 3/7 benchmarks) with small positive TC/Deep-MS trends, and **Adaptive Handover (`Q-GA-Adap`)** provides the strongest overall robustness by resolving the fixed-ratio bottleneck on **ActiveMQ** and **TCP_Linux_Server** without forfeiting deep-protocol gains on **GnuTLS** and **BitVise2**.
+**Summary for RQ3:** Q-Guided Frontier Mutation drives deep exploration, Q-Seeding prevents cold-start loss and synergizes across phases on deep protocols, Single-Point Crossover consistently benefits **TPC** (+0.10 to +2.81 pp, significant on 3/7 benchmarks) with small positive TC/Deep-MS trends, and **Adaptive Handover (`Q-GA-Adap`)** provides the strongest overall robustness by resolving the fixed-ratio bottleneck on **ActiveMQ** and **TCP_Linux_Server** without forfeiting deep-protocol gains on **GnuTLS** and **BitVise2**.
 
 ---
 
@@ -739,21 +743,21 @@ Two instructive patterns emerge on the remaining benchmarks. On shallow, reset-r
 
 ### A. Discussion
 
-The empirical outcomes across all seven Automata Wiki protocol benchmarks ($1{,}680$ independent runs spanning 13--66 states) reveal clear mechanistic links between FSM graph topology, phase-handover timing, and fault-detection depth, clarifying both where `Q-GA` and `Q-GA-Adap` excel and where single-phase Q-Learning remains competitive.
+The empirical outcomes across all seven Automata Wiki protocol benchmarks ($1{,}680$ independent runs spanning 13–66 states) reveal clear mechanistic links between FSM graph topology, phase-handover timing, and fault-detection depth, clarifying both where `Q-GA` and `Q-GA-Adap` excel and where single-phase Q-Learning remains competitive.
 
-**Why Q-GA and Q-GA-Adap Excel on Deep, Trap-Prone, and Large Protocols (RQ1 and RQ2).** On deep or trap-prone security protocols—`Dropbear-v2020.81` (21 states, BFS depth 8, 252 transitions), `GnuTLS_3.3.8_client_full` (15 states with the connection-closing sink-like trap at state 14), and the largest model `BitVise2` (66 states, 858 transitions, 69,498 valid mutants)—`Pure GA` collapses to `13.70%--22.58%` $\text{TC}$ and `0.45%--3.87%` `Deep-MS` because random initialization and undirected mutation fracture valid handshake prefixes and deflect offspring into closing loops. Standalone `Q-Learning` avoids shallow traps through Optimistic Initial Values ($q_{\text{init}} = 2.0$, $\alpha = 0.5$; Section IV-B worked example), where depleted transitions drop below $2.0$ within two revisits. However, standalone `Q-Learning` must still re-traverse from $s_0$ on every episode, where $\epsilon = 0.2$ stochastic exploration frequently triggers traps before reaching depths of 5--17 steps. Both `Q-GA` and `Q-GA-Adap` overcome this bottleneck by combining Phase 1 Q-Seeding (valid deep prefixes plus a pre-shaped $Q$-table) with Phase 2 **Q-Guided Frontier Mutation** and Q-guided Dynamic Repair, branching directly at the highest-potential frontier state ($Q \approx 2.0$) without discarding productive prefixes. Consequently:
+**Why Q-GA and Q-GA-Adap Excel on Deep, Trap-Prone, and Large Protocols (RQ1 and RQ2).** On deep or trap-prone security protocols—`Dropbear-v2020.81` (21 states, BFS depth 8, 252 transitions), `GnuTLS_3.3.8_client_full` (15 states with the connection-closing sink-like trap at state 14), and the largest model `BitVise2` (66 states, 858 transitions, 69,498 valid mutants)—`Pure GA` collapses to `13.70%–22.58%` $\text{TC}$ and `0.45%–3.87%` `Deep-MS` because random initialization and undirected mutation fracture valid handshake prefixes and deflect offspring into closing loops. Standalone `Q-Learning` avoids shallow traps through Optimistic Initial Values ($q_{\text{init}} = 2.0$, $\alpha = 0.5$; Section IV-B worked example), where depleted transitions drop below $2.0$ within two revisits. However, standalone `Q-Learning` must still re-traverse from $s_0$ on every episode, where $\epsilon = 0.2$ stochastic exploration frequently triggers traps before reaching depths of 5–17 steps. Both `Q-GA` and `Q-GA-Adap` overcome this bottleneck by combining Phase 1 Q-Seeding (valid deep prefixes plus a pre-shaped $Q$-table) with Phase 2 **Q-Guided Frontier Mutation** and Q-guided Dynamic Repair, branching directly at the highest-potential frontier state ($Q \approx 2.0$) without discarding productive prefixes. Consequently:
 - On **`BitVise2`** (66 states, $B = 10{,}000$), `Q-GA` (`45.63%` $\text{TC}$, `17.12%` $\text{TPC}$, `43.56%` $\text{MS}$, `36.46%` `Deep-MS`) and `Q-GA-Adap` (`45.76%` $\text{TC}$, `16.53%` $\text{TPC}$, `43.52%` $\text{MS}$, `36.42%` `Deep-MS`) dominate `Q-Learning` (`40.54%` $\text{TC}$, `39.14%` $\text{MS}$, `31.47%` `Deep-MS`) by **`+5.08` and `+5.21` percentage points in $\text{TC}$** ($p_{\text{adj}} < 0.001$, $\hat{A}_{12} = 0.9189$ and $0.8761$) and **`+4.98` and `+4.95` points in `Deep-MS`** ($p_{\text{adj}} < 0.001$ and $p_{\text{adj}} = 0.001$), while exceeding `Pure GA` by over $3.3\times$ in $\text{TC}$ and $9.4\times$ in `Deep-MS`.
 - On **`Dropbear-v2020.81`**, fixed-ratio `Q-GA` ranks first overall (`53.70%` $\text{TC}$, `22.70%` $\text{TPC}$, `49.53%` $\text{MS}$, `33.36%` `Deep-MS`), outperforming `Q-Learning` by `+5.95` points in $\text{TC}$ and `+7.35` points in `Deep-MS` ($p_{\text{adj}} < 0.001$, $\hat{A}_{12} = 0.8922$ and $0.8889$), with `Q-GA-Adap` also significantly ahead of `Q-Learning` (`+4.01` $\text{TC}$, `+4.75` `Deep-MS`, $p_{\text{adj}} < 0.001$).
 - On **`GnuTLS_3.3.8_client_full`**, `Q-GA-Adap` leads all two-phase variants (`78.67%` $\text{TC}$, `21.86%` $\text{TPC}$, `76.60%` $\text{MS}$, `61.03%` `Deep-MS`), surpassing `Q-Learning` by `+14.91` points in $\text{TC}$ and **`+38.30` points ($2.68\times$) in `Deep-MS`** ($p_{\text{adj}} < 0.001$, $\hat{A}_{12} = 1.0000$) and significantly improving $\text{TPC}$ ($p_{\text{adj}} = 0.025$) and Norm. AUC-TC ($p_{\text{adj}} = 0.002$) over fixed `Q-GA` (`76.98%` $\text{TC}$, `58.01%` `Deep-MS`) by handing over early once Q-Learning stalls near the closing trap. On `TCP_Windows8_Client`, `Q-GA` (`98.33%` $\text{TC}$, `84.99%` `Deep-MS`), `Q-GA-Adap` (`97.87%` $\text{TC}$, `50.12%` $\text{TPC}$), and `Q-Learning` (`98.00%` $\text{TC}$) statistically tie near saturation ($p_{\text{adj}} = 1.000$).
 
 **Adaptive Handover Rescuing Shallow Reset-Rich Graphs (`ActiveMQ`) and Honest Exceptions (`OpenSSH-8.8p1`, `TCP_Linux_Server`).** On shallow, reset-rich `ActiveMQ__two_client_will_retain` (BFS depth 5, seven non-self reset edges to $s_0$), unguided `Random Walk` (`95.68%` $\text{TC}$) and `Q-Learning` (`96.13%` $\text{TC}$, `86.87%` `Deep-MS`) saturate quickly without prefix preservation. Switching rigidly at $\rho = 0.5$ leaves fixed `Q-GA` trailing `Q-Learning` (`91.17%` $\text{TC}$, `76.96%` `Deep-MS`, $p_{\text{adj}} < 0.001$) due to Phase 2 prefix-replay overhead on an already well-mapped graph. **`Q-GA-Adap` directly resolves this trade-off**: detecting both high discovery and $r_{\text{reset}} \ge 0.02$ halves its handover threshold to `0.0425`, extending Phase 1 to $\rho_{\max} = 0.80$ and recovering **`+3.39` points in $\text{TC}$** (`94.57%`, $p_{\text{adj}} = 0.002$, $\hat{A}_{12} = 0.8289$), **`+4.83` in $\text{TPC}$** (`58.13%`, $p_{\text{adj}} < 0.001$), **`+3.53` in $\text{MS}$** (`92.86%`, $p_{\text{adj}} < 0.001$), and **`+6.34` in `Deep-MS`** (`83.30%`, $p_{\text{adj}} = 0.036$, $\hat{A}_{12} = 0.7806$) over `Q-GA`, restoring statistical parity with `Q-Learning` in $\text{TC}$ ($p_{\text{adj}} = 0.062$), Norm. AUC-TC ($p_{\text{adj}} = 1.000$), and `Deep-MS` ($p_{\text{adj}} = 0.165$).
 
-Conversely, our expanded 37--66-state evaluation exposes an important, honest boundary on **`OpenSSH-8.8p1`** and **`TCP_Linux_Server`** ($B = 10{,}000$), where standalone `Q-Learning` leads (`70.32%` vs. `68.53%` `Q-GA` / `67.65%` `Q-GA-Adap` $\text{TC}$ on `OpenSSH-8.8p1`, statistically tied in $\text{TC}$, $\text{MS}$, and `Deep-MS` at $p_{\text{adj}} = 1.000$ while ahead in $\text{TPC}$ at $p_{\text{adj}} < 0.001$; and `65.66%` vs. `62.85%` `Q-GA-Adap` / `59.34%` `Q-GA` $\text{TC}$ on `TCP_Linux_Server`, $p_{\text{adj}} \le 0.035$). Structurally, both protocols contain **zero non-self reset edges to $s_0$** and open, self-loop-heavy topologies (`55.7%--66.7%` self-loops) without the narrow deep chokepoints of `Dropbear` or `BitVise2`. Under a `10,000`-step budget, uninterrupted Optimistic Q-Learning sweeps local frontier edges continuously without paying Phase 2 prefix-replay cost. Even in this regime, `Q-GA-Adap` stays close to `Q-Learning` and significantly outperforms fixed `Q-GA` on `TCP_Linux_Server` (`+3.51` $\text{TC}$, `+2.30` $\text{TPC}$ at $p_{\text{adj}} < 0.001$, `+3.77` $\text{MS}$ at $p_{\text{adj}} = 0.008$, and `+4.14` `Deep-MS` at $p_{\text{adj}} = 0.009$).
+Conversely, our expanded 37–66-state evaluation exposes an important, honest boundary on **`OpenSSH-8.8p1`** and **`TCP_Linux_Server`** ($B = 10{,}000$), where standalone `Q-Learning` leads (`70.32%` vs. `68.53%` `Q-GA` / `67.65%` `Q-GA-Adap` $\text{TC}$ on `OpenSSH-8.8p1`, statistically tied in $\text{TC}$, $\text{MS}$, and `Deep-MS` at $p_{\text{adj}} = 1.000$ while ahead in $\text{TPC}$ at $p_{\text{adj}} < 0.001$; and `65.66%` vs. `62.85%` `Q-GA-Adap` / `59.34%` `Q-GA` $\text{TC}$ on `TCP_Linux_Server`, $p_{\text{adj}} \le 0.035$). Structurally, both protocols contain **zero non-self reset edges to $s_0$** and open, self-loop-heavy topologies (`55.7%–66.7%` self-loops) without the narrow deep chokepoints of `Dropbear` or `BitVise2`. Under a `10,000`-step budget, uninterrupted Optimistic Q-Learning sweeps local frontier edges continuously without paying Phase 2 prefix-replay cost. Even in this regime, `Q-GA-Adap` stays close to `Q-Learning` and significantly outperforms fixed `Q-GA` on `TCP_Linux_Server` (`+3.51` $\text{TC}$, `+2.30` $\text{TPC}$ at $p_{\text{adj}} < 0.001$, `+3.77` $\text{MS}$ at $p_{\text{adj}} = 0.008$, and `+4.14` `Deep-MS` at $p_{\text{adj}} = 0.009$).
 
 **Component Synergy, Crossover Role, `Deep-MS` Signal, and Suite Compaction (RQ2 and RQ3).** The expanded ablation study clarifies the distinct contribution of each mechanism:
 - *Frontier Mutation vs. Seeding:* `Q-GA-Mut` supplies the dominant deep-exploration gain (even reaching `81.50%` $\text{TC}$ and `65.81%` `Deep-MS` on `GnuTLS` when given 100% frontier evolution), yet suffers severe cold-start loss on reset-rich `ActiveMQ` (`81.79%` $\text{TC}$) without Phase 1 Q-Seeding. Combining both phases allows `Q-GA` to significantly beat both `Q-GA-Seed` and `Q-GA-Mut` on `Dropbear` and `OpenSSH-8.8p1` ($p_{\text{adj}} < 0.001$, $\hat{A}_{12} \ge 0.857$).
-- *Role of Single-Point Crossover (`Q-GA` vs. `Q-GA-NoCross`):* Retaining crossover ($p_c = 0.8$) yields higher mean $\text{TC}$ (`+0.37` to `+1.76` points), $\text{MS}$ (`+0.44` to `+2.03`), and `Deep-MS` (`+0.08` to `+3.45`) than crossover-free `Q-GA-NoCross` ($p_c = 0.0$) across **all 7/7 benchmarks**. Under strict global Holm--Bonferroni correction ($m = 672$), the $\text{TC}$, $\text{MS}$, and `Deep-MS` margins do not cross $p_{\text{adj}} < 0.05$ and are therefore interpreted conservatively as consistent positive trends, whereas **$\text{TPC}$** gains reach statistical significance on **3/7** benchmarks (`ActiveMQ` `+2.81`, $p_{\text{adj}} < 0.001$; `OpenSSH-8.8p1` `+1.91`, $p_{\text{adj}} = 0.009$; `BitVise2` `+1.06`, $p_{\text{adj}} < 0.001$). Thus, **Q-Guided Frontier Mutation** is the primary driver of deep reachability, while **Single-Point Crossover** provides complementary suffix recombination that strengthens transition-pair coverage.
-- *`Deep-MS` Non-Redundancy and Offline Suite Compaction:* While `ms_change_output` correlates identically with $\text{TC}$ ($r = 1.0000$, $\rho = 1.0000$) because output-label faults on deterministic Mealy machines fail immediately upon edge traversal, **`Deep-MS` (`min_depth >= 5`) drops to Pearson $r = 0.9467$ (Spearman $\rho = 0.9279$)** across the 56 group means, confirming that deep mutants capture multi-step distinguishing-suffix capability beyond edge coverage. Finally, larger raw suites for `Q-GA` and `Q-GA-Adap` (`144.97--148.47` tests at $B = 3{,}000$; `460.67--474.13` at $B = 10{,}000$) arise naturally from retaining every discovery episode ($D(x) \ge 1$). Post-hoc **Greedy Set-Cover compaction** (`0 env.step()`) removes subsumed early episodes—shrinking `Q-GA` and `Q-GA-Adap` suites by `3.17%--15.69%` (e.g., `OpenSSH-8.8p1`: `462.93 -> 396.30` for `Q-GA` and `460.67 -> 388.40` for `Q-GA-Adap`; `BitVise2`: `474.13 -> 420.43`) while keeping `compacted_ms` within `0.00--0.07` percentage points of full-suite $\text{MS}$ (`0.00--0.11` across all 56 pairs).
+- *Role of Single-Point Crossover (`Q-GA` vs. `Q-GA-NoCross`):* Retaining crossover ($p_c = 0.8$) yields higher mean $\text{TC}$ (`+0.37` to `+1.76` points), $\text{MS}$ (`+0.44` to `+2.03`), and `Deep-MS` (`+0.08` to `+3.45`) than crossover-free `Q-GA-NoCross` ($p_c = 0.0$) across **all 7/7 benchmarks**. Under strict global Holm–Bonferroni correction ($m = 672$), the $\text{TC}$, $\text{MS}$, and `Deep-MS` margins do not cross $p_{\text{adj}} < 0.05$ and are therefore interpreted conservatively as consistent positive trends, whereas **$\text{TPC}$** gains reach statistical significance on **3/7** benchmarks (`ActiveMQ` `+2.81`, $p_{\text{adj}} < 0.001$; `OpenSSH-8.8p1` `+1.91`, $p_{\text{adj}} = 0.009$; `BitVise2` `+1.06`, $p_{\text{adj}} < 0.001$). Thus, **Q-Guided Frontier Mutation** is the primary driver of deep reachability, while **Single-Point Crossover** provides complementary suffix recombination that strengthens transition-pair coverage.
+- *`Deep-MS` Non-Redundancy and Offline Suite Compaction:* While `ms_change_output` correlates identically with $\text{TC}$ ($r = 1.0000$, $\rho = 1.0000$) because output-label faults on deterministic Mealy machines fail immediately upon edge traversal, **`Deep-MS` (`min_depth >= 5`) drops to Pearson $r = 0.9467$ (Spearman $\rho = 0.9279$)** across the 56 group means, confirming that deep mutants capture multi-step distinguishing-suffix capability beyond edge coverage. Finally, larger raw suites for `Q-GA` and `Q-GA-Adap` (`144.97–148.47` tests at $B = 3{,}000$; `460.67–474.13` at $B = 10{,}000$) arise naturally from retaining every discovery episode ($D(x) \ge 1$). Post-hoc **Greedy Set-Cover compaction** (`0 env.step()`) removes subsumed early episodes—shrinking `Q-GA` and `Q-GA-Adap` suites by `3.17%–15.69%` (e.g., `OpenSSH-8.8p1`: `462.93 -> 396.30` for `Q-GA` and `460.67 -> 388.40` for `Q-GA-Adap`; `BitVise2`: `474.13 -> 420.43`) while keeping `compacted_ms` within `0.00–0.07` percentage points of full-suite $\text{MS}$ (`0.00–0.11` across all 56 pairs).
 
 ### B. Threats to Validity
 
@@ -769,7 +773,7 @@ Conversely, our expanded 37--66-state evaluation exposes an important, honest bo
 
 ## VIII. Conclusion
 
-We presented Q-GA and its adaptive handover extension Q-GA-Adap, a two-phase hybrid architecture pairing Optimistic Q-Learning with evolutionary search via Q-Guided Frontier Mutation and Dynamic Repair, complemented by independent Pure GA mutation-rate validation ($p_m = 1.0$), the Q-GA-NoCross ablation ($p_c = 0.0$), and zero-step offline Greedy Set-Cover suite compaction. Across seven Automata Wiki protocol benchmarks (13--66 states, 1,680 runs over seeds 101--130 at $B = 3,000$ and $B = 10,000$, $K = 20$) evaluated with five mutation operators and Deep-MS, Q-GA and Q-GA-Adap lead on deep, trap-prone protocols and the largest model—achieving up to 78.67% TC / 61.03% Deep-MS on GnuTLS, 53.70% / 33.36% on Dropbear, and 45.76% / 36.46% on BitVise2—while Q-GA-Adap resolves the shallow-graph weakness on ActiveMQ (94.57% TC, statistically matching Q-Learning) and offline compaction trims suite size with at most 0.07 percentage points Mutation Score loss. Conversely, standalone Q-Learning retains a modest edge on OpenSSH-8.8p1 (70.32% vs. 68.53%) and TCP_Linux_Server (65.66% vs. 62.85%), where reset-free, open-branching graphs favor uninterrupted single-phase exploration.
+We presented Q-GA and its adaptive handover extension Q-GA-Adap, a two-phase hybrid architecture pairing Optimistic Q-Learning with evolutionary search via Q-Guided Frontier Mutation and Dynamic Repair, complemented by independent Pure GA mutation-rate validation ($p_m = 1.0$), the Q-GA-NoCross ablation ($p_c = 0.0$), and zero-step offline Greedy Set-Cover suite compaction. Across seven Automata Wiki protocol benchmarks (13–66 states, 1,680 runs over seeds 101–130 at $B = 3,000$ and $B = 10,000$, $K = 20$) evaluated with five mutation operators and Deep-MS, Q-GA and Q-GA-Adap lead on deep, trap-prone protocols and the largest model—achieving up to 78.67% TC / 61.03% Deep-MS on GnuTLS, 53.70% / 33.36% on Dropbear, and 45.76% / 36.46% on BitVise2—while Q-GA-Adap resolves the shallow-graph weakness on ActiveMQ (94.57% TC, statistically matching Q-Learning) and offline compaction trims suite size with at most 0.07 percentage points Mutation Score loss. Conversely, standalone Q-Learning retains a modest edge on OpenSSH-8.8p1 (70.32% vs. 68.53%) and TCP_Linux_Server (65.66% vs. 62.85%), where reset-free, open-branching graphs favor uninterrupted single-phase exploration.
 
 Our current evaluation is scoped to deterministic, guard-free Mealy FSMs of 13 to 66 states and synthetic mutants. Future work will extend Q-GA-Adap to Extended Finite State Machines (EFSMs) with data variables and path guards, handle non-deterministic FSMs, and replace tabular Q-learning with Deep RL or representation learning to scale to larger state spaces.
 
@@ -777,27 +781,27 @@ Our current evaluation is scoped to deterministic, guard-free Mealy FSMs of 13 t
 
 ## References
 
-[1] D. Lee and M. Yannakakis, "Principles and Methods of Testing Finite State Machines—A Survey,", *Proceedings of the IEEE*, vol. 84, no. 8, pp. 1090–1123, 1996. doi: 10.1109/5.533956.
-[2] V. Rechtberger, M. Bureš, and B. S. Ahmed, "Overview of Test Coverage Criteria for Test Case Generation from Finite State Machines Modelled as Directed Graphs,", in *2022 IEEE 15th International Conference on Software Testing, Verification and Validation Workshops (ICSTW)*, pp. 207–214, 2022. doi: 10.1109/ICSTW55395.2022.00044.
-[3] R. M. Hierons and M. R. Mousavi, "Complete FSM Testing Using Strong Separability,", in *Foundations of Software Science and Computation Structures (FoSSaCS 2026)*, Lecture Notes in Computer Science, vol. 16503, pp. 328–349, 2026. doi: 10.1007/978-3-032-22730-0_16.
-[4] T. S. Chow, "Testing Software Design Modeled by Finite-State Machines,", *IEEE Transactions on Software Engineering*, vol. SE-4, no. 3, pp. 178–187, 1978. doi: 10.1109/TSE.1978.231496.
-[5] B. K. Aichernig, M. Tappler, and F. Wallner, "Benchmarking Combinations of Learning and Testing Algorithms for Automata Learning,", *Formal Aspects of Computing*, vol. 36, no. 1, pp. 3:1–3:37, 2024. doi: 10.1145/3605360.
-[6] A. Turlea, "Testing Extended Finite State Machines using NSGA-III,", in *Proceedings of the 10th ACM SIGSOFT International Workshop on Automating TEST Case Design, Selection, and Evaluation (A-TEST '19)*, pp. 1–7, 2019. doi: 10.1145/3340433.3342820.
-[7] M. Benito-Parejo, M. Méndez, and M. G. Merayo, "An Evolutionary Algorithm and a Clustering Technique to Select Good Subsets of Test for Finite State Machines,", in *Computational Collective Intelligence (ICCCI 2024), Communications in Computer and Information Science*, vol. 2166, pp. 168–182, 2024. doi: 10.1007/978-3-031-70259-4_13.
-[8] S. Khadka and K. Tumer, "Evolution-Guided Policy Gradient in Reinforcement Learning,", in *Advances in Neural Information Processing Systems 31 (NeurIPS 2018)*, pp. 1188–1200, 2018.
-[9] Y. Zheng, X. Xie, T. Su, L. Ma, J. Hao, Z. Meng, Y. Liu, R. Shen, Y. Chen, and C. Fan, "Wuji: Automatic Online Combat Game Testing Using Evolutionary Deep Reinforcement Learning,", in *Proceedings of the 34th IEEE/ACM International Conference on Automated Software Engineering (ASE 2019)*, pp. 772–784, 2019. doi: 10.1109/ASE.2019.00077.
-[10] M. Esnaashari and A. H. Damia, "Automation of Software Test Data Generation Using Genetic Algorithm and Reinforcement Learning,", *Expert Systems with Applications*, vol. 183, Article 115446, 2021. doi: 10.1016/j.eswa.2021.115446.
-[11] M. Papadakis, M. Kintis, J. Zhang, Y. Jia, Y. Le Traon, and M. Harman, "Mutation Testing Advances: An Analysis and Survey,", in *Advances in Computers*, vol. 112, pp. 275–378, 2019. doi: 10.1016/bs.adcom.2018.03.015.
-[12] A. Arcuri and L. Briand, "A Practical Guide for Using Statistical Tests to Assess Randomized Algorithms in Software Engineering,", in *Proceedings of the 33rd ACM/IEEE International Conference on Software Engineering (ICSE)*, pp. 1–10, 2011. doi: 10.1145/1985793.1985795.
-[13] R. S. Sutton and A. G. Barto, *Reinforcement Learning: An Introduction*, 2nd ed.. MIT Press, 2018.
-[14] C. J. C. H. Watkins and P. Dayan, "Q-Learning,", *Machine Learning*, vol. 8, no. 3–4, pp. 279–292, 1992. doi: 10.1007/BF00992698.
-[15] G. Guizzo, F. Califano, F. Sarro, F. Ferrucci, and M. Harman, "Inferring Test Models from User Bug Reports Using Multi-Objective Search,", *Empirical Software Engineering*, vol. 28, no. 4, Article 95, 2023. doi: 10.1007/s10664-023-10333-8.
-[16] M. Veanes, P. Roy, and C. Campbell, "Online Testing with Reinforcement Learning,", in *Formal Approaches to Software Testing and Runtime Verification (FATES/RV 2006)*, Lecture Notes in Computer Science, vol. 4262, pp. 240–253, 2006. doi: 10.1007/11940197_16.
-[17] L. Mariani, M. Pezzè, O. Riganelli, and M. Santoro, "AutoBlackTest: Automatic Black-Box Testing of Interactive Applications,", in *2012 IEEE Fifth International Conference on Software Testing, Verification and Validation (ICST)*, pp. 81–90, 2012. doi: 10.1109/ICST.2012.88.
-[18] Y. Köroğlu, A. Sen, {. Muslu, Y. Mete, C. Ülker, T. Tanriverdi, and Y. Dönmez, "QBE: QLearning-Based Exploration of Android Applications,", in *2018 IEEE 11th International Conference on Software Testing, Verification and Validation (ICST)*, pp. 105–115, 2018. doi: 10.1109/ICST.2018.00020.
-[19] R. Bai, R. Chen, X. Lei, and K. Wu, "A Test Report Optimization Method Fusing Reinforcement Learning and Genetic Algorithms,", *Electronics*, vol. 13, no. 21, Article 4281, 2024. doi: 10.3390/electronics13214281.
-[20] D. Neider, R. Smetsers, F. W. Vaandrager, and H. Kuppens, "Benchmarks for Automata Learning and Conformance Testing,", in *Models, Mindsets, Meta: The What, the How, and the Why Not?*, Lecture Notes in Computer Science, vol. 11200, pp. 390–416, 2019.
-[21] P. Fiterău-Broştean, R. Janssen, and F. W. Vaandrager, "Combining Model Learning and Model Checking to Analyze TCP Implementations,", in *Computer Aided Verification (CAV 2016)*, Lecture Notes in Computer Science, vol. 9780, pp. 454–471, 2016. doi: 10.1007/978-3-319-41540-6_25.
-[22] J. de Ruiter and E. Poll, "Protocol State Fuzzing of TLS Implementations,", in *Proceedings of the 24th USENIX Security Symposium (USENIX Security '15)*, pp. 193–206, 2015.
-[23] B. K. Aichernig, E. Muškardin, and A. Pferscher, "Learning-Based Fuzzing of IoT Message Brokers,", in *2021 14th IEEE Conference on Software Testing, Verification and Validation (ICST)*, pp. 47–58, 2021. doi: 10.1109/ICST49551.2021.00017.
-[24] P. Fiterău-Broştean, B. Jonsson, K. Sagonas, and F. Tåquist, "Automata-Based Automated Detection of State Machine Bugs in Protocol Implementations,", in *Network and Distributed System Security Symposium (NDSS 2023)*, 2023. doi: 10.14722/ndss.2023.23068.
+[1] D. Lee and M. Yannakakis, "Principles and Methods of Testing Finite State Machines—A Survey," *Proceedings of the IEEE*, vol. 84, no. 8, pp. 1090–1123, 1996. doi: 10.1109/5.533956.
+[2] V. Rechtberger, M. Bureš, and B. S. Ahmed, "Overview of Test Coverage Criteria for Test Case Generation from Finite State Machines Modelled as Directed Graphs," in *2022 IEEE 15th International Conference on Software Testing, Verification and Validation Workshops (ICSTW)*, pp. 207–214, 2022. doi: 10.1109/ICSTW55395.2022.00044.
+[3] R. M. Hierons and M. R. Mousavi, "Complete FSM Testing Using Strong Separability," in *Foundations of Software Science and Computation Structures (FoSSaCS 2026)*, Lecture Notes in Computer Science, vol. 16503, pp. 328–349, 2026. doi: 10.1007/978-3-032-22730-0_16.
+[4] T. S. Chow, "Testing Software Design Modeled by Finite-State Machines," *IEEE Transactions on Software Engineering*, vol. SE-4, no. 3, pp. 178–187, 1978. doi: 10.1109/TSE.1978.231496.
+[5] B. K. Aichernig, M. Tappler, and F. Wallner, "Benchmarking Combinations of Learning and Testing Algorithms for Automata Learning," *Formal Aspects of Computing*, vol. 36, no. 1, pp. 3:1–3:37, 2024. doi: 10.1145/3605360.
+[6] A. Turlea, "Testing Extended Finite State Machines using NSGA-III," in *Proceedings of the 10th ACM SIGSOFT International Workshop on Automating TEST Case Design, Selection, and Evaluation (A-TEST '19)*, pp. 1–7, 2019. doi: 10.1145/3340433.3342820.
+[7] M. Benito-Parejo, M. Méndez, and M. G. Merayo, "An Evolutionary Algorithm and a Clustering Technique to Select Good Subsets of Test for Finite State Machines," in *Computational Collective Intelligence (ICCCI 2024), Communications in Computer and Information Science*, vol. 2166, pp. 168–182, 2024. doi: 10.1007/978-3-031-70259-4_13.
+[8] S. Khadka and K. Tumer, "Evolution-Guided Policy Gradient in Reinforcement Learning," in *Advances in Neural Information Processing Systems 31 (NeurIPS 2018)*, pp. 1188–1200, 2018.
+[9] Y. Zheng, X. Xie, T. Su, L. Ma, J. Hao, Z. Meng, Y. Liu, R. Shen, Y. Chen, and C. Fan, "Wuji: Automatic Online Combat Game Testing Using Evolutionary Deep Reinforcement Learning," in *Proceedings of the 34th IEEE/ACM International Conference on Automated Software Engineering (ASE 2019)*, pp. 772–784, 2019. doi: 10.1109/ASE.2019.00077.
+[10] M. Esnaashari and A. H. Damia, "Automation of Software Test Data Generation Using Genetic Algorithm and Reinforcement Learning," *Expert Systems with Applications*, vol. 183, Article 115446, 2021. doi: 10.1016/j.eswa.2021.115446.
+[11] M. Papadakis, M. Kintis, J. Zhang, Y. Jia, Y. Le Traon, and M. Harman, "Mutation Testing Advances: An Analysis and Survey," in *Advances in Computers*, vol. 112, pp. 275–378, 2019. doi: 10.1016/bs.adcom.2018.03.015.
+[12] A. Arcuri and L. Briand, "A Practical Guide for Using Statistical Tests to Assess Randomized Algorithms in Software Engineering," in *Proceedings of the 33rd ACM/IEEE International Conference on Software Engineering (ICSE)*, pp. 1–10, 2011. doi: 10.1145/1985793.1985795.
+[13] R. S. Sutton and A. G. Barto, *Reinforcement Learning: An Introduction*, 2nd ed. MIT Press, 2018.
+[14] C. J. C. H. Watkins and P. Dayan, "Q-Learning," *Machine Learning*, vol. 8, no. 3–4, pp. 279–292, 1992. doi: 10.1007/BF00992698.
+[15] G. Guizzo, F. Califano, F. Sarro, F. Ferrucci, and M. Harman, "Inferring Test Models from User Bug Reports Using Multi-Objective Search," *Empirical Software Engineering*, vol. 28, no. 4, Article 95, 2023. doi: 10.1007/s10664-023-10333-8.
+[16] M. Veanes, P. Roy, and C. Campbell, "Online Testing with Reinforcement Learning," in *Formal Approaches to Software Testing and Runtime Verification (FATES/RV 2006)*, Lecture Notes in Computer Science, vol. 4262, pp. 240–253, 2006. doi: 10.1007/11940197_16.
+[17] L. Mariani, M. Pezzè, O. Riganelli, and M. Santoro, "AutoBlackTest: Automatic Black-Box Testing of Interactive Applications," in *2012 IEEE Fifth International Conference on Software Testing, Verification and Validation (ICST)*, pp. 81–90, 2012. doi: 10.1109/ICST.2012.88.
+[18] Y. Köroğlu, A. Sen, Ö. Muslu, Y. Mete, C. Ülker, T. Tanriverdi, and Y. Dönmez, "QBE: QLearning-Based Exploration of Android Applications," in *2018 IEEE 11th International Conference on Software Testing, Verification and Validation (ICST)*, pp. 105–115, 2018. doi: 10.1109/ICST.2018.00020.
+[19] R. Bai, R. Chen, X. Lei, and K. Wu, "A Test Report Optimization Method Fusing Reinforcement Learning and Genetic Algorithms," *Electronics*, vol. 13, no. 21, Article 4281, 2024. doi: 10.3390/electronics13214281.
+[20] D. Neider, R. Smetsers, F. W. Vaandrager, and H. Kuppens, "Benchmarks for Automata Learning and Conformance Testing," in *Models, Mindsets, Meta: The What, the How, and the Why Not?*, Lecture Notes in Computer Science, vol. 11200, pp. 390–416, 2019.
+[21] P. Fiterău-Broştean, R. Janssen, and F. W. Vaandrager, "Combining Model Learning and Model Checking to Analyze TCP Implementations," in *Computer Aided Verification (CAV 2016)*, Lecture Notes in Computer Science, vol. 9780, pp. 454–471, 2016. doi: 10.1007/978-3-319-41540-6_25.
+[22] J. de Ruiter and E. Poll, "Protocol State Fuzzing of TLS Implementations," in *Proceedings of the 24th USENIX Security Symposium (USENIX Security '15)*, pp. 193–206, 2015.
+[23] B. K. Aichernig, E. Muškardin, and A. Pferscher, "Learning-Based Fuzzing of IoT Message Brokers," in *2021 14th IEEE Conference on Software Testing, Verification and Validation (ICST)*, pp. 47–58, 2021. doi: 10.1109/ICST49551.2021.00017.
+[24] P. Fiterău-Broştean, B. Jonsson, K. Sagonas, and F. Tåquist, "Automata-Based Automated Detection of State Machine Bugs in Protocol Implementations," in *Network and Distributed System Security Symposium (NDSS 2023)*, 2023. doi: 10.14722/ndss.2023.23068.

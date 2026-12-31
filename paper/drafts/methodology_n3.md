@@ -92,60 +92,67 @@ Input : Deterministic FSM M = (S, s0, I, O, delta, lambda) with budget B,
         max episode length K, seeding ratio rho, population size N,
         tournament size k_tour, crossover rate p_c, mutation rate p_m,
         elite size N_e, Q-learning params (alpha, gamma, epsilon, q_init),
-        ablation flags (use_q_seeding, use_q_mutation).
+        ablation flags (use_q_seeding, use_q_mutation, adaptive_handover),
+        optional T1 adaptive params (rho_min=0.20, rho_max=0.80, W=200, theta_d=0.085, P_pat=2, theta_reset=0.02).
 Output: Automatically collected test suite T.
 
  1: B_avail <- B - total_steps
  2: if use_q_seeding = True then
- 3:     B_1 <- min(B_avail, max(1, floor(rho * B_avail)))
- 4:     (Q, E_raw) <- RunPhase1_QLearning(M, B_1, alpha, gamma, epsilon, q_init) // Algorithm 1
- 5:     E_seed <- SelectTopRanked(E_raw U NewSuiteCases, N)                      // by (|U|, R_ep, |a|)
- 6:     P <- { ReconstructStatic(seq, delta) : seq in E_seed }                   // 0 env steps
- 7: else
- 8:     P <- empty list
- 9:     Q <- empty table if use_q_mutation = True else None
-10: end if
-11: if use_q_mutation = False then
-12:     Q <- None                                                                // isolate Q-GA-Seed
-13: end if
-14: while |P| < N and total_steps < B do                                         // fill remaining slots
-15:     x <- EvaluateAndRepair(empty_seq, M, Q, use_q_mutation, alpha, gamma, q_init)
-16:     P <- P U {x}
-17: end while
-18: while total_steps < B and |P| > 0 do
-19:     Sort P in descending order of F(x)
-20:     P_next <- { (e.a, e.s, 0.2 * |U(e)|) : e in P[0 : N_e] }                 // Elitism (0 steps)
-21:     while |P_next| < N and total_steps < B do
-22:         p1 <- TournamentSelection(P, k_tour)
-23:         p2 <- TournamentSelection(P, k_tour)
-24:         if |p1.a| >= 2 and |p2.a| >= 2 and rand() < p_c then
-25:             c <- UniformInt(1, min(|p1.a|, |p2.a|) - 1)
-26:             a_raw <- (p1.a[0:c] || p2.a[c:])[0:K]
-27:         else
-28:             a_raw <- Copy(p1.a)
-29:         end if
-30:         (a_child, s_ref) <- TraceValidPrefix(a_raw, delta)                   // 0 env steps
-31:         if |a_child| > 0 and rand() < p_m then
-32:             if use_q_mutation = True and Q != None then
-33:                 i <- UniformChoice(argmax_{0 <= t < |a_child|} max_{a in A'(s_ref[t])} Q(s_ref[t], a))
-34:                 s <- s_ref[i]
-35:                 A_cand <- (A(s) \ {a_child[i]}) if |A(s)| > 1 else A(s)
-36:                 a_new <- UniformChoice(argmax_{a in A_cand} Q(s, a))         // Q-Guided Frontier Mutation
-37:             else
-38:                 i <- UniformInt(0, |a_child| - 1)
-39:                 s <- s_ref[i]
-40:                 A_cand <- (A(s) \ {a_child[i]}) if |A(s)| > 1 else A(s)
-41:                 a_new <- UniformChoice(A_cand)
-42:             end if
-43:             a_child <- a_child[0:i] || (a_new)                               // truncate suffix
-44:         end if
-45:         if total_steps >= B then break
-46:         x_child <- EvaluateAndRepair(a_child, M, Q, use_q_mutation, alpha, gamma, q_init)
-47:         P_next <- P_next U {x_child}
-48:     end while
-49:     P <- P_next
-50: end while
-51: return T
+ 3:     if adaptive_handover = True then                                       // Q-GA-Adap (T1)
+ 4:         B_1_min <- min(B_avail, max(1, floor(rho_min * B_avail)))
+ 5:         B_1_max <- min(B_avail, max(B_1_min, floor(rho_max * B_avail)))
+ 6:         (Q, E_raw) <- RunPhase1_QLearning(M, B_1_max, ..., adaptive_handover=True, B_min=B_1_min, W, theta_d, P_pat, theta_reset)
+ 7:     else                                                                   // fixed-ratio Q-GA
+ 8:         B_1 <- min(B_avail, max(1, floor(rho * B_avail)))
+ 9:         (Q, E_raw) <- RunPhase1_QLearning(M, B_1, alpha, gamma, epsilon, q_init) // Algorithm 1
+10:     end if
+11:     E_seed <- SelectTopRanked(E_raw U NewSuiteCases, N)                    // by (|U|, R_ep, |a|)
+12:     P <- { ReconstructStatic(seq, delta) : seq in E_seed }                 // 0 env steps
+13: else
+14:     P <- empty list
+15:     Q <- empty table if use_q_mutation = True else None
+16: end if
+17: if use_q_mutation = False then
+18:     Q <- None                                                                // isolate Q-GA-Seed
+19: end if
+20: while |P| < N and total_steps < B do                                         // fill remaining slots
+21:     x <- EvaluateAndRepair(empty_seq, M, Q, use_q_mutation, alpha, gamma, q_init)
+22:     P <- P U {x}
+23: end while
+24: while total_steps < B and |P| > 0 do
+25:     Sort P in descending order of F(x)
+26:     P_next <- { (e.a, e.s, 0.2 * |U(e)|) : e in P[0 : N_e] }                 // Elitism (0 steps)
+27:     while |P_next| < N and total_steps < B do
+28:         p1 <- TournamentSelection(P, k_tour)
+29:         p2 <- TournamentSelection(P, k_tour)
+30:         if |p1.a| >= 2 and |p2.a| >= 2 and rand() < p_c then
+31:             c <- UniformInt(1, min(|p1.a|, |p2.a|) - 1)
+32:             a_raw <- (p1.a[0:c] || p2.a[c:])[0:K]
+33:         else
+34:             a_raw <- Copy(p1.a)
+35:         end if
+36:         (a_child, s_ref) <- TraceValidPrefix(a_raw, delta)                   // 0 env steps
+37:         if |a_child| > 0 and rand() < p_m then
+38:             if use_q_mutation = True and Q != None then
+39:                 i <- UniformChoice(argmax_{0 <= t < |a_child|} max_{a in A'(s_ref[t])} Q(s_ref[t], a))
+40:                 s <- s_ref[i]
+41:                 A_cand <- (A(s) \ {a_child[i]}) if |A(s)| > 1 else A(s)
+42:                 a_new <- UniformChoice(argmax_{a in A_cand} Q(s, a))         // Q-Guided Frontier Mutation
+43:             else
+44:                 i <- UniformInt(0, |a_child| - 1)
+45:                 s <- s_ref[i]
+46:                 A_cand <- (A(s) \ {a_child[i]}) if |A(s)| > 1 else A(s)
+47:                 a_new <- UniformChoice(A_cand)
+48:             end if
+49:             a_child <- a_child[0:i] || (a_new)                               // truncate suffix
+50:         end if
+51:         if total_steps >= B then break
+52:         x_child <- EvaluateAndRepair(a_child, M, Q, use_q_mutation, alpha, gamma, q_init)
+53:         P_next <- P_next U {x_child}
+54:     end while
+55:     P <- P_next
+56: end while
+57: return T
 --------------------------------------------------------------------------------
 Note: Inside EvaluateAndRepair(a_cand, ...), each step t in [0, K-1] preserves
 a_cand[t] if valid at s_t, else applies Dynamic Repair (eps_rep=0.2 greedy on Q
